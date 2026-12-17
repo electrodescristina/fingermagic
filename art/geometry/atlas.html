@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8"><title>五相阵纹 · 图谱</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f3ede1;font:500 21px/1.5 'Noto Sans CJK SC',sans-serif;background:#080e19}main{width:1500px;position:relative;isolation:isolate;padding:54px 74px 44px;background:radial-gradient(ellipse at 50% 40%,#101e33 0,#090f1d 66%,#060b14 100%)}header,footer,.row,.line,.cell,.step{display:flex;align-items:center}header,footer{justify-content:space-between;border-bottom:1px solid #5d5342;padding-bottom:28px}
+header div:first-child{display:flex;align-items:center;gap:22px}header svg{color:#f3d097}h1,h2,h3,p{margin:0}
+h1,h2,h3{font-family:'Noto Serif CJK SC',serif;letter-spacing:3px}h1{font-size:46px}h2{font-size:33px}h3{font-size:26px}
+#dots{position:absolute;inset:0;z-index:-1;overflow:hidden}#dots i{position:absolute;background:#bbd0ff;border-radius:100%;opacity:.5}
+header span{display:block;color:#b0bbcd;text-align:right;margin-top:8px}.over,footer em{font:17px Georgia;color:#e8c994;letter-spacing:4px}header>div:last-child{text-align:right}
+footer{border:0;border-top:1px solid #5d5342;padding:23px 0 0;margin-top:44px;color:#adb8c9;font-size:20px;letter-spacing:1px}
+#art{display:grid;grid-template-columns:repeat(3,1fr);row-gap:28px;margin-top:30px}
+.cell{flex-direction:column;justify-content:center;text-align:center;gap:8px}.cell svg{width:390px;height:390px}.cell p,.step p{font-size:20px;color:#b6c3d7}
+.cell h3 small{font:22px Georgia;letter-spacing:1px;color:var(--c);margin-right:12px}
+#art.base{grid-template-columns:repeat(5,minmax(0,1fr));row-gap:32px}#art.base .cell svg{width:251px;height:251px}.base .cell h3{font-size:26px}.base .cell p{font-size:19px}
+#art.story{display:block}.line{justify-content:space-between;gap:27px;margin:32px auto}.step{text-align:center;flex:1;flex-direction:column;gap:11px}.step h2{color:var(--ink)}.step svg{width:365px;height:365px}.step i{font:20px Georgia;letter-spacing:3px;color:#d5ba8c}.plus{font:54px Georgia;color:#b9a57e}
+.banner{text-align:center;color:#d9c59d;letter-spacing:4px;font-size:24px;padding:12px}
+.examples{display:grid;grid-template-columns:1fr 1fr;gap:60px;border-top:1px solid #353a46;padding-top:32px;margin-top:48px}
+.row{gap:16px}.row svg{min-width:207px;height:207px}.row p{font-size:20px;color:#b4bed2;margin-top:8px}.row h3{color:var(--ink)}
+</style>
+<body><main><div id="dots"></div><header>
+<div><svg width="72" height="72" viewBox="-25 -25 50 50" fill="none" stroke="currentColor" stroke-width="1.45"><circle r="19.5"/><path d="M0 -23L13.5 18.6 -21.9 -7.1 21.9 -7.1 -13.5 18.6Z"/><circle r="4"/></svg><h1 id="heading"></h1></div>
+<div><div class="over">LUNAR ATELIER　 /　 02</div><span id="subtitle"></span></div>
+</header>
+<div id="art"></div>
+<footer><div id="tip"></div><em id="folio"></em></footer></main>
+<script src="geometry.js"></script><script src="magic.js"></script><script src="weave.js"></script>
+<script>
+let seed=3621;const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+const $=id=>document.getElementById(id),G=Geo,M=Magic,W=Weave;
+$('dots').innerHTML=Array.from({length:240},()=>{const w=.7+rand()*1.7;return '<i style="left:'+rand()*100+'%;top:'+rand()*100+'%;width:'+w+'px;height:'+w+'px"></i>'}).join('');
+let count=0;
+const draw=a=>W.svg(a,{id:'figure'+(++count),size:320});
+function label(title,subtitle,tip,n){
+ $('heading').textContent=title;$('subtitle').textContent=subtitle;$('tip').textContent=tip;$('folio').textContent='FOLIO　0'+n+'　/　03';
+}
+function cell(ps,title,desc){
+ return '<div class="cell" style="--c:'+ps[0].pal[2]+'">'+draw(ps)+'<h3>'+title+'</h3><p>'+desc+'</p></div>';
+}
+if(location.hash==='#base'){
+ label('五相 · 基础术式','从左到右　光　 /　 草　 /　 水　 /　 火　 /　 地','三行依次对应直线、圆形、一笔五角星。外圈的小符号提示画法。',2);
+ $('art').className='base';
+ for(let form=0;form<3;form++)for(let el=0;el<5;el++){
+  const ss=[{el,form}];
+  $('art').innerHTML+=cell(W.build(ss),M.book[el][form],M.elements[el]+'系　·　'+M.kinds[form]);
+ }
+}else if(location.hash==='#geo'){
+ label('九种线条变换','选择一个图案，在几何工坊拖动「变形」','从一笔开始，让线段的端点沿不同轨迹移动。外环和阵心可以单独更换。',3);
+ G.schemes.forEach((s,i)=>$('art').innerHTML+=cell(W.simple(G.preset(i)),'<small>G0'+(i+1)+'</small>'+s[0],s[1]));
+}else{
+ label('五相 · 融合绘阵','双拳开阵　 /　 逐笔入阵　 /　 双拳封阵','同一个阵最多容纳三种不同元素。第一笔定用途，后两笔同类加强、异类附加效果。',1);
+ const stages=[[{el:2,form:1}],[{el:2,form:1},{el:1,form:1}],[{el:2,form:1},{el:1,form:1},{el:0,form:1}]];
+ $('art').className='story';
+ const step=(ss,i)=>'<div class="step" style="--ink:'+M.colors[ss.at(-1).el][2]+'"><i>0'+(i+1)+'　 /　 '+['水 · 画圆','再加草 · 画圆','再加光 · 画圆'][i]+'</i>'+draw(W.build(ss))+'<h2>'+M.resolve(ss).title+'</h2><p>'+['恢复生命','同时恢复体力，溢出治疗转为护盾','共享治疗，并额外净化'][i]+'</p></div>';
+ const extra=(ss)=>'<div class="row" style="--ink:'+M.colors[ss[0].el][2]+'">'+draw(W.build(ss))+'<div><h3>'+M.resolve(ss).title+'</h3><p>'+M.resolve(ss).source+'</p><p>'+M.resolve(ss).text+'</p></div></div>';
+ $('art').innerHTML='<div class="banner">润泽 ＋ 徒长　→　生机　　　生机 ＋ 祈明　→　光合</div><div class="line">'+stages.map(step).join('<span class="plus">›</span>')+'</div><div class="examples">'+extra([{el:2,form:0},{el:1,form:1}])+extra([{el:3,form:2},{el:4,form:0}])+'</div>';
+}
+</script></body>

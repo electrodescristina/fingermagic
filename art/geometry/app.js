@@ -43,6 +43,7 @@ function toggle(){
 }
 function add(e,form,center=firstCenter()){
  if(!ritual.active)toggle();
+ if(paused)setPause(false);
  const message=ritual.add(e,form,center);
  if(message){toast(message);log('reject',{message,e,form});return}
  example=false;showTime=clock;log('add',{e,form,center:ritual.center,skill:M.resolve(ritual.spells).title});sync();
@@ -204,7 +205,7 @@ function setPause(v){
 }
 $('pause').onclick=()=>setPause(!paused);
 function chooseGeo(i){
- geo=G.preset(i);replay=null;phase=0;setPause(false);geoSync();
+ geo=G.preset(i);replay=null;phase=0;geoAngle=0;setPause(false);geoSync();
 }
 G.schemes.forEach((s,i)=>{
  const cfg=G.preset(i);
@@ -286,6 +287,7 @@ function imageOut(ext){
  img.onerror=()=>{URL.revokeObjectURL(url);toast('请尝试导出 SVG')};img.src=url;
 }
 $('png').onclick=()=>imageOut('png');$('svg').onclick=()=>imageOut('svg');
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden){cancelInk();fists=new TwoFists()}});
 function fit(){
  const b=board.getBoundingClientRect();if(b.width<5)return;
  const sc=Math.min(1.5,devicePixelRatio||1,1200/b.width);
@@ -294,19 +296,34 @@ function fit(){
 }
 new ResizeObserver(fit).observe(board);
 const stars=Array.from({length:144},(_,i)=>[(Math.sin(i*245)+1)/2,(Math.sin(17+i*57.29)+1)/2,.4+(i%4)*.22]);
+// Store the settled frames only. Drawing the same six glow filters per frame
+// competes with camera inference, especially on laptops without a discrete GPU.
+const cache=new Map();
 function visible(ss,center,age,life,inProgress=false){
  const x=center.x*board.width,y=center.y*board.height;
  const size=center.s*Math.min(board.width,board.height)*512/420;
  const opacity=life?Math.min(1,Math.max(0,(life-age)/Math.min(2,life*.35))):1;
- const a=W.build(ss,{spread:inProgress?Math.min(1,.45+age*1.8):1});
- W.paint(ctx,a,x,y,size*(inProgress?.92+.08*Math.min(1,age*2):1),{opacity});
- out=a;outName=M.resolve(ss).title;
+ const key=ss.map(s=>s.el+'-'+s.form).join('_');
+ if(inProgress&&age<.5){
+  out=W.build(ss,{spread:Math.min(1,.45+age*1.8)});
+  W.paint(ctx,out,x,y,size*(.92+.08*Math.min(1,age*2)),{opacity});
+ }else{
+  if(!cache.has(key)){
+   const cv=document.createElement('canvas');cv.width=cv.height=640;
+   const ink=W.build(ss);W.paint(cv.getContext('2d'),ink,320,320,640);
+   if(cache.size>=8)cache.delete(cache.keys().next().value);
+   cache.set(key,{cv,ink});
+  }
+  const v=cache.get(key);out=v.ink;
+  ctx.save();ctx.globalAlpha=opacity;ctx.drawImage(v.cv,x-size/2,y-size/2,size,size);ctx.restore();
+ }
+ outName=M.resolve(ss).title;
 }
 function render(t){
  requestAnimationFrame(render);
  if(document.hidden||mode==='book'||t-latest<1000/32)return;
  latest=t;
- const dt=Math.min(.1,(t-last)/1000);last=t;
+ const dt=last?Math.min(.5,(t-last)/1000):0;last=t;
  const running=!paused&&!document.querySelector('dialog[open]');
  if(running)clock+=dt;
  const w=board.width,h=board.height,m=Math.min(w,h);ctx.clearRect(0,0,w,h);
