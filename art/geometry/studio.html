@@ -1,0 +1,68 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五相阵纹 · 手势魔法师</title>
+<style>/*CSS*/</style></head>
+<body>
+<header><div class="wrap row">
+<div class="brand"><svg width="46" height="46" viewBox="-25 -25 50 50" fill="none" stroke="currentColor" stroke-width="1.4"><circle r="19.5"/><path d="M0 -23L13.5 18.6 -21.9 -7.1 21.9 -7.1 -13.5 18.6Z"/><circle r="4"/></svg><div><b>五相阵纹</b><small>LUNAR ATELIER　 /　 02</small></div></div>
+<nav><button class="on" data-mode="mix">融合绘阵</button><button data-mode="geo">几何工坊</button><button data-mode="book">技能图鉴</button></nav>
+<button id="how" class="quiet">操作说明</button>
+</div></header>
+<main class="wrap">
+<div id="work">
+<div id="left">
+<div id="stage">
+<video playsinline muted hidden></video>
+<canvas id="view" width="1100" height="810" aria-label="绘制与预览"></canvas>
+<div class="hud"><span id="status"></span><div class="tools"><button id="pause" title="暂停或继续动画">Ⅱ</button><button id="png" title="保存透明底 PNG">PNG ↓</button><button id="svg" title="保存矢量图">SVG ↓</button></div></div>
+<div id="sub"><h1 id="title"></h1><p id="desc"></p></div><div id="hold"></div>
+</div>
+<div class="bar row" id="cameraBar">
+ <button id="cam">开启摄像头</button><label><input id="handMode" type="checkbox" checked>手势选系</label><label><input id="swap" type="checkbox" checked>左侧绘制</label><label><input id="video" type="checkbox" checked>实景</label>
+ <button id="logs" class="quiet">日志 ↓</button>
+</div>
+<div class="row" id="geoBar" hidden><button id="again">从一笔展开</button><label>展开<input id="spread" type="range" min="0" max="100" value="100"></label><button id="saveCode" class="quiet">保存搭配 ↓</button></div>
+<p id="readout"></p>
+</div>
+<aside id="mix">
+<div class="row"><h2>施法顺序</h2><button class="quiet" id="example">试放「生机」</button></div>
+<div id="slots"></div>
+<div class="row operations"><button class="primary" id="seal">开阵</button><button id="undo">撤回</button><button id="clear">清空</button></div>
+<div class="tip" id="tip"></div>
+<hr>
+<div class="row"><h2>选择元素</h2><small>数字键 1 – 5</small></div>
+<div id="elements"></div>
+<div id="poseHelp"></div>
+<hr>
+<div class="row"><h2>画出符文</h2><small>也可点选试放</small></div>
+<div id="spells"></div>
+<div class="effect"><b id="result"></b><p id="effect"></p></div>
+</aside>
+<aside id="geo" hidden>
+<div class="row"><h2>几何变换</h2><button class="quiet" id="restore">恢复预设</button></div>
+<div id="patterns"></div>
+<div id="palette"></div>
+<label class="control">外环<select id="rim"><option value="plain">星点</option><option value="arc">断弧</option><option value="compass">罗盘</option><option value="none">无</option></select>阵心<select id="heart"><option value="star">星核</option><option value="kite">菱晶</option><option value="void">留空</option></select></label>
+<label class="control">符文<select id="runes"><option value="0">无</option><option value="6">6 枚</option><option value="12">12 枚</option></select>密度<select id="density"><option value="0">疏</option><option value="1">中</option><option value="2">密</option></select></label>
+<div id="sliders"></div>
+<div class="row"><label><input type="checkbox" id="evolve" checked>持续变形</label><label><input type="checkbox" id="spin">整体旋转</label></div>
+</aside>
+</div>
+<div id="book" hidden>
+<div class="row"><div><h1>五相图鉴</h1><p>选一项查看阵纹，再点「载入」试验其他搭配。</p></div><button id="catalogue">导出技能表</button></div>
+<div id="filters"></div><div id="library"></div>
+</div>
+<footer class="row"><span id="hint">左键拖画 · 空格开阵或封阵 · Z 撤回</span><span>离线运行　 /　 画面不上传</span></footer>
+</main>
+<dialog id="help"><form method="dialog"><button class="close">×</button></form><h2>从第一笔到封阵</h2>
+<p>空格或「开阵」开始。点元素后，在画布上按住左键一笔画完。直线攻击，圆形辅助，五角星改变天气。五角星请连续交叉画五条直线，最后回到起点。点击右边的符文也能直接试放。</p>
+<p>第一笔决定位置、直径和主用途。同一阵最多收三种不同元素。后续笔迹自动归入同一个阵。同类加强，异类追加各自的效果。按 Z 撤回。再次按空格封阵。空阵直接关闭。</p>
+<h3>摄像头操作</h3>
+<p>双手各握一拳，相互靠近约半秒开阵。手腕可以交叉，尽量让两拳都完整入镜。分开并张手后才能再次触发。默认画面左侧手画线，右侧手选择元素。保持提示的手势片刻，再用画笔手捏拇指和食指，移动后松开。下一笔前可更换元素。最后再双拳靠拢封阵。</p>
+<p>光为张掌，草比 V，水伸拇指与小指，火只伸食指，地握拳。五种姿势均建议掌心朝镜头。若不稳定，取消「手势选系」后可点击元素或按数字键。保持画笔在镜头中，避免两手遮挡。日志只含操作与识别数据。</p>
+<h3>几何工坊与图鉴</h3>
+<p>切到几何工坊，点「从一笔展开」看各条线怎样生成阵纹。拖动变形滑块会停止自动变形。导出的 PNG、SVG 都只含当前阵纹。图鉴里可以查看并载入单系、双系和三系的同类配方，再撤回一笔试换其他画法。</p>
+<p>这是技能与美术原型。封阵后会显示效果和计时，战斗数值与敌人尚未接入。切换页面会关闭摄像头。</p></dialog>
+<dialog id="detail"><form method="dialog"><button class="close">×</button></form><div id="details"></div><button id="load" class="primary">载入此阵</button></dialog>
+<div id="toast" hidden></div>
+<script id="licenses" type="text/plain">/*LICENSE*/</script><script id="assets" type="application/json">/*ASSETS*/</script>
+<script>/*JS*/</script></body></html>
