@@ -27,7 +27,7 @@ with sync_playwright() as pw:
       assertOK(events.some(e=>e.type==='resonate'),'overlap');
       draw(stroke(410,660,310).reverse());
       assertOK(formations[3].spin===-1,'direction');
-      draw(stroke(417,400,411).map((a,i)=>({...a,y:a.y+103*Math.sin(i*.4)})),'water');
+      $('thread').checked=true;draw(stroke(417,400,411).map((a,i)=>({...a,y:a.y+103*Math.sin(i*.4)})),'water');
       assertOK(formations[4].shape&&formations[4].glyph==='free','custom');
       $('petal').value=13;$('petal').onchange();assertOK(formations[4].n===13&&formations[0].n===8,'reshape last');
       animate(700);animate(790);
@@ -48,30 +48,27 @@ with sync_playwright() as pw:
     }""")
     print('PASS stroke size, position, multiple, resonance, spin, free weave, resize, pause/hold, undo, cap, reset, strict lab',flush=True)
     js("""()=>{
-     go('battle');$('fight').click();
-     for(let j=0;j<3;j++){
-      assertOK(boss.index===j&&boss.phase==='active','active');
-      const strike=(vertical=false,e='fire')=>{const p=boss.target(view.width,view.height);draw(stroke(p.x,p.y,357,vertical),e)};
-      draw(stroke(220,344,245));assertOK(boss.hp===boss.foe.hp,'miss');
-      for(let i=0;i<20;i++)boss.tick(.1);
-      if(j>0){strike(true);assertOK(!boss.shield&&boss.stagger>0,'armour')}
-      for(let i=0;i<220&&!boss.warning;i++)boss.tick(.1);
-      const before=boss.hp;
-      draw(circleAt(410,453,144),'water');assertOK(boss.hp<before&&boss.stagger>0,'counter');
-      for(let k=0;k<20&&boss.phase==='active';k++){
-       strike(boss.shield,k%2?'fire':'bolt');
-       for(let i=0;i<13;i++)boss.tick(.1);
-      }
-      assertOK(boss.phase===(j===2?'complete':'won'),'boss win '+j);
-      syncBattle();$('fight').click();
-     }
-     assertOK(boss.index===0,'restart');
-     pause(true);let hp=boss.health;animate(2000);assertOK(hp===boss.health,'pause fight');
-     pause(false);for(let i=0;i<600;i++)boss.tick(.1);assertOK(boss.phase==='lost','lose');
-     syncBattle();$('fight').click();assertOK(boss.health===5,'retry');
-     go('studio');go('battle');assertOK(paused,'autopause');go('studio');
+      go('studio');assertOK(!$('fight'),'no battle');
+      clock=2;draw(stroke(400,400,330));clock=5;draw(stroke(400,400,310),'water');
+      clock=9;renderMarks(1400,1000);
+      assertOK(opacity(formations[0])===.5&&opacity(formations[1])===1,'fade');
+      clock=10;renderMarks(1400,1000);assertOK(formations.length===1&&formations[0].el==='water','expiry');
+      $('life').value=0;draw(stroke(250,300,305));clock=200;renderMarks(1400,1000);
+      assertOK(formations.length===1&&formations[0].el==='fire','permanent');
+      editBoard('clear');$('fixed').checked=true;live=true;cameraUI();choose('water');
+      assertOK(fixedMode()&&el==='water','single hand');
+      $('swap').checked=true;assertOK(penName()==='左侧手','left pen');
+      $('calibrate').click();
+      const anchor=calibration.start;
+      for(let i=0;i<=60;i++)sampleCalibration({pinch:i<30?.96:.26},anchor+100*i);
+      assertOK(!calibration&&config().pinch===.4&&caster.options.pinch===.4,'calibration');
+      $('calibrate').click();sampleCalibration(null,calibration.start+6100);
+      assertOK(config().pinch===.4,'invalid samples keep prior threshold');
+      $('swap').checked=false;$('swap').onchange();
+      assertOK(config().pinch===.32,'reset calibration on hand change');
+      go('lab');assertOK(!fixedMode(),'lab dual hand');live=false;go('studio');
     }""")
-    print('PASS 3 battles, telegraph counter, armour, precise damage, win, loss, retry, paused combat')
+    print('PASS independent fading, persistence, fixed element, left pen, calibration and lab isolation')
     for w,h in [(1366,768),(1024,768),(390,844)]:
         page.set_viewport_size(dict(width=w,height=h))
         assert js('document.body.scrollWidth<=innerWidth+1'),(w,js('document.body.scrollWidth'))

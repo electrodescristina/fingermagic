@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const names={circle:'成阵',resonate:'共鸣',battle:'试炼',hold:'停止动作',board:'阵列操作',pose:'左手确认',start:'捏合起笔',finish:'轨迹判定',cancel:'中断',camera:'摄像头',error:'异常',trial:'实验',demo:'预览',mouse:'鼠标绘制',perf:'性能采样',config:'设置',init:'启动',tracking:'跟踪变化'};
+const names={calibrate:'捏合校准',circle:'成阵',resonate:'共鸣',expire:'淡出结束',recover:'续笔',hold:'停止动作',board:'阵列操作',pose:'元素确认',start:'捏合起笔',finish:'轨迹判定',cancel:'中断',camera:'摄像头',error:'异常',trial:'实验',demo:'预览',mouse:'鼠标绘制',perf:'性能采样',config:'设置',init:'启动',tracking:'跟踪变化'};
 const session=new Date().toISOString(), events=[],frames=[];
 let toastHandle;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastHandle);toastHandle=setTimeout(()=>$('toast').hidden=true,4000)}
@@ -27,8 +27,8 @@ function csv(name,rows,keys=Object.keys(rows[0]||{})){
  download(name,'\ufeff'+[keys,...rows.map(r=>keys.map(k=>r[k]))].map(r=>r.map(esc).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 }
 $('events').onclick=()=>download('events.json',JSON.stringify({session,events},null,2));
-$('frames').onclick=()=>csv('tracks.csv',frames.flat(),['session','run','frame','ms','width','height','id','role','modelSide','score','cx','cy','w','h','gesture','baseline','pinch','inferenceMs','pipelineMs','fps','state']);
-const storeKey='astral-v1-trials';
+$('frames').onclick=()=>csv('tracks.csv',frames.flat(),['session','run','frame','ms','width','height','id','role','modelSide','score','cx','cy','w','h','gesture','baseline','pinch','inferenceMs','pipelineMs','fps','state','pen','stable','lock','armed','pendingMs','lost','recovered','points','tipX','tipY','pattern','fixed','threshold','page','calibrating','paused']);
+const storeKey='astral-v21-trials';
 let trials=[],trial=null;
 try{trials=JSON.parse(localStorage.getItem(storeKey)||'[]')}catch{toast('浏览器存储不可用，请及时导出记录')}
 function saveTrials(){
@@ -49,17 +49,17 @@ function updateTrial(msg){
  $('miss').disabled=$('cancelTrial').disabled=!trial;
  $('clearTrials').disabled=!!trial;
  $('count').textContent=`共 ${trials.length} 次　·　调参 ${trials.filter(r=>r.split==='调参').length}　测试 ${trials.filter(r=>r.split==='测试').length}`;
- $('trialStatus').textContent=msg||({static:'点击开始后摆好左手，3 秒后自动记录。',combo:'先选目标，再点开始。记录下一次捏合绘制，超时 15 秒计漏检。',still:'保持右手食指静止。准备 1 秒后采集 3 秒。'})[task];
+ $('trialStatus').textContent=msg||({static:'点击开始后摆好选系手，3 秒后自动记录。',combo:'先选目标，再点开始。记录下一次捏合绘制，超时 15 秒计漏检。',still:'保持绘制手食指静止。准备 1 秒后采集 3 秒。'})[task];
 }
 $('task').onchange=()=>updateTrial();
 $('arm').onclick=()=>{
  if(!live)return toast('请先开启摄像头，练习不计入实验');
- if(caster.state==='drawing')return toast('请先松开右手');
+ if(caster.state==='drawing')return toast('请先松开绘制手');
  const meta=Object.fromEntries(flags.map(id=>[id,$(id).value]));
  if(meta.task==='still')meta.expectPose='';
  if(meta.task!=='combo'){meta.expectGlyph='';meta.speed=''}
  meta.batch=clamp(Math.round(+meta.batch)||1,1,99);
- caster.reset();trial={...meta,...config(),session,run,at:new Date().toISOString(),start:performance.now(),samples:[],times:[],fpsList:[]};
+ caster.reset();trial={...meta,...config(),version:"2.1",session,run,at:new Date().toISOString(),start:performance.now(),samples:[],times:[],fpsList:[]};
  log('trial',{phase:'开始',...meta});updateTrial('准备中，请按预定标签做动作');
 };
 function abortTrial(msg='已取消本次采集'){
@@ -93,13 +93,13 @@ function collect(h,t,ms,fps){
 function checkTrial(now){
  if(!trial)return;
  const limit={static:3,still:4,combo:15}[trial.task],s=(now-trial.start)/1000;
- const value=`${trial.task==='still'?'保持右手静止':(poseName[trial.expectPose]||'')+' '+(label[trial.expectGlyph]||'')}　剩余 ${Math.max(0,Math.ceil(limit-s))} 秒`;
+ const value=`${trial.task==='still'?'保持绘制手静止':(poseName[trial.expectPose]||'')+' '+(label[trial.expectGlyph]||'')}　剩余 ${Math.max(0,Math.ceil(limit-s))} 秒`;
  if($('trialStatus').textContent!==value)$('trialStatus').textContent=value;
  if(s>limit+(trial.task==='combo'?0:1))commit();
 }
 $('miss').onclick=()=>commit();$('cancelTrial').onclick=()=>abortTrial();
 $('clearTrials').onclick=()=>{if(confirm('确认清空浏览器中本项目的实验数据？请先导出备份。')){trials=[];saveTrials();log('trial','清空本地记录')}};
-$('csv').onclick=()=>csv('trials.csv',trials,['session','run','at','batch','split','task','light','distance','speed','expectPose','pose','instantPose','baselinePose','expectGlyph','glyph','baselineGlyph','reason','elapsedMs','inferenceMs','fps','nFrames','recognitionMs','rawPx','smoothPx','lagMs','device','width','pinch','win','swap']);
+$('csv').onclick=()=>csv('trials.csv',trials,['session','run','at','batch','split','task','light','distance','speed','expectPose','pose','instantPose','baselinePose','expectGlyph','glyph','baselineGlyph','reason','elapsedMs','inferenceMs','fps','nFrames','recognitionMs','endReason','rawPx','smoothPx','lagMs','device','width','pinch','win','swap']);
 $('json').onclick=()=>download('trials.json',JSON.stringify(trials,null,2));
 function correct(r){
  return r.task==='still'?r.rawPx!=null:r.pose===r.expectPose&&(r.task!=='combo'||r.glyph===r.expectGlyph);
@@ -117,7 +117,7 @@ function matrix(a,keys,text,truth,pred){
  return table(['真实 ＼ 预测',...cols.map(k=>text[k])],[...keys,U].map(k=>[text[k],...cols.map(j=>a.filter(r=>r[truth]===k&&r[pred]===j).length)]));
 }
 function report(){
- let html='<h1>手势魔法师 · 单人实测报告</h1><p>任务为双手跟踪、左手静态分类、右手轨迹识别和程序化渲染。预训练模型提取 21 点，自编规则对比坐标与关节角度、端点规则与几何拟合。每次先登记真值，测试轮与调参轮分开。结果仅代表本人的采样条件。</p>';
+ let html='<h1>手势魔法师 · 单人实测报告</h1><p>任务为双手跟踪、选系手静态分类、绘制手轨迹识别和程序化渲染。预训练模型提取 21 点，自编规则对比坐标与关节角度、端点规则与几何拟合。每次先登记真值，测试轮与调参轮分开。结果仅代表本人的采样条件。</p>';
  for(const split of ['测试','调参']){
   const a=trials.filter(r=>r.split===split);
   html+=`<h2>${split}集 · ${a.length} 次</h2>`;

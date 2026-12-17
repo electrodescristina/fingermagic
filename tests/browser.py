@@ -41,6 +41,7 @@ with sync_playwright() as pw:
    const canvas=document.createElement('canvas');canvas.width=640;canvas.height=400;
    const g=canvas.getContext('2d');g.setTransform(-1,0,0,1,640,0);
    window.poseAt=(fist=false,x=415)=>{
+    if(window.leftTest)g.setTransform(1,0,0,1,0,0);
     g.fillStyle='white';g.fillRect(0,0,640,400);
     g.drawImage(imgs.left_hands,0,0,360,382,10,28,290,308);
     if(fist)g.drawImage(imgs.fist,60,35,240,240,x-115,74,225,225);
@@ -49,6 +50,10 @@ with sync_playwright() as pw:
    setInterval(()=>canvas.getContext('2d').fillRect(0,0,1,1),45);
    navigator.mediaDevices.getUserMedia=async()=>mock;
   }""",src)
+  if os.getenv('PEN_LEFT'):
+   js("()=>{window.leftTest=true;poseAt()}")
+  else:
+   p.uncheck('#swap')
   click('#cam');wait('live&&frame>5')
   print('camera',js('readings.textContent'),flush=True)
   click('[data-page="lab"]')

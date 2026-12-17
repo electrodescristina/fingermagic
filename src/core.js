@@ -46,16 +46,32 @@ function handInfo(h,w,height,swap=false){
 // Two role slots, but every newly acquired physical track receives a new ID.
 class Tracker{
  constructor(){this.slots={};this.next=1}
- step(hands,t,w,height,swap=false){
+ step(hands,t,w,height,swap=false,penSide=null){
   const data=hands.map(h=>handInfo(h,w,height,swap));
-  const valid=s=>this.slots[s]&&t-this.slots[s].t<420;
+  const valid=s=>this.slots[s]&&t-this.slots[s].t<500;
   const cost=(h,s)=>{
    const side=h.side===s?0:0.15+0.15*h.score;
-   return side+(valid(s)?Math.min(.65,dist(h.pos,this.slots[s].pos)/w):.19);
+   // A single low-confidence side flip should not move the pen to the other hand.
+   const delta=valid(s)?dist(h.pos,this.slots[s].pos)/w:Infinity;
+   const close=delta<.13&&t-this.slots[s].t<220;
+   return side*(close ? .36 : 1)+(valid(s)?Math.min(.65,delta):.22);
   };
   const a=['Left','Right'],b=['Right','Left'];
   const score=arr=>data.reduce((sum,h,i)=>sum+cost(h,arr[i]),0);
-  const roles=score(a)<=score(b)?a:b;
+  let roles=score(a)<=score(b)?a:b;
+  // In the mirrored preview, assign roles by screen position on acquisition.
+  // Continue by palm proximity, including when the model flips its side label.
+  if(penSide&&data.length){
+   const leftRole=penSide==='left'?'Right':'Left';
+   const initial=data.length===2?data[0].pos.x<data[1].pos.x:data[0].pos.x<w/2;
+   const preferred=(initial===(leftRole==='Left'))?a:b;
+   const spatial=arr=>data.reduce((sum,h,i)=>{
+    const slot=arr[i],wrong=preferred[i]!==slot;
+    const delta=valid(slot)?dist(h.pos,this.slots[slot].pos)/w:.26;
+    return sum+Math.min(delta,.35)+(wrong ? .07 : 0);
+   },0);
+   roles=spatial(a)<=spatial(b)?a:b;
+  }
   const result={};
   data.forEach((h,i)=>{
    const s=roles[i],prev=this.slots[s];
@@ -84,6 +100,27 @@ function bounds(p){
  const l=Math.min(...x),r=Math.max(...x),t=Math.min(...y),b=Math.max(...y);
  return {x:(l+r)/2,y:(t+b)/2,w:r-l,h:b-t,size:Math.max(r-l,b-t)};
 }
+// A small leading hook can consume a disproportionate part of the arc length.
+// Only recover a long straight tail. Never trim a nearly closed stroke or the end.
+function lineTail(samples,box,shortSide){
+ for(let i=2;i<=14;i++){
+  const tail=samples.slice(i),b=bounds(tail);
+  if(b.size<Math.max(.14*shortSide,.8*box.size))continue;
+  const start=tail[0],end=tail.at(-1),dx=end.x-start.x,dy=end.y-start.y;
+  const span=Math.hypot(dx,dy),deg=Math.abs(Math.atan2(Math.abs(dy),Math.abs(dx)))*180/Math.PI;
+  if(deg>23&&deg<67)continue;
+  const err=tail.map(p=>Math.abs((p.x-start.x)*dy-(p.y-start.y)*dx)/(span*span||1));
+  const length=tail.slice(1).reduce((v,p,j)=>v+dist(p,tail[j]),0);
+  if(span<.94*length||rms(err)>.041||Math.max(...err)>.089)continue;
+  const prefix=bounds(samples.slice(0,i+1));
+  // A backwards hook may move against the final direction before the turn.
+  const reverse=((samples[0].x-start.x)*dx+(samples[0].y-start.y)*dy)/(span*span||1);
+  const narrow=(deg<45?prefix.h:prefix.w)<.26*b.size;
+  const hook=reverse>.065&&narrow;
+  if(prefix.size>(hook ? .36 : .235)*b.size||(!hook&&i>12))continue;
+  return {form:deg<45?'line':'pillar',box:b,trim:i/(samples.length-1),tailDeg:deg,tailStart:start};
+ }
+}
 function recognize(raw,shortSide=480,win=3){
  const start=performance.now();
  let pred=U,base=U,reason='轨迹太短，请画大一些',f={n:raw.length};
@@ -105,6 +142,10 @@ function recognize(raw,shortSide=480,win=3){
  const length=p.slice(1).reduce((s,v,i)=>s+dist(v,p[i]),0);
  const closure=gap/scale,straight=closure/(length||1);
  Object.assign(f,{deg,residual,closure,straight,length});
+ if(closure>.55&&straight<.91&&raw.length>=7){
+  const fit=lineTail(a,box,shortSide);
+  if(fit){pred=fit.form;Object.assign(f,fit);return end()}
+ }
  if(residual<.087&&straight>.76){
   pred=deg<=24?'line':deg>=66?'pillar':U;
   reason='斜线暂不支持，请画平或画直';return end();
@@ -136,60 +177,109 @@ function jitterStats(points,win=3){
  return {rawPx:jitter(points.slice(skip)),smoothPx:jitter(filtered.slice(skip)),
   lagMs:mean(points.slice(skip).map((v,i)=>v.t-mean(points.slice(i,i+win).map(q=>q.t))))};
 }
+// Use robust hand-specific percentiles. Decline ambiguous calibration samples.
+function calibrationThreshold(open,closed){
+ const quantile=(a,q)=>[...a].sort((a,b)=>a-b)[Math.floor((a.length-1)*q)];
+ if(Math.min(open.length,closed.length)<6)return null;
+ const hi=quantile(open,.2),lo=quantile(closed,.8);
+ if(!Number.isFinite(hi-lo)||hi-lo<.34||lo>.4||hi<.52)return null;
+ return +clamp(lo+Math.min(.14,(hi-lo)*.28),.23,Math.min(.45,hi-.25)).toFixed(2);
+}
 class Casting{
  constructor(emit,settings={}){this.emit=emit;this.options=settings;this.reset()}
  reset(){
-  this.stable=U;this.lastGood=-1e9;this.lastRight=-1e9;this.lastLeft=-1e9;
-  this.streak=0;this.prev=U;this.open=0;this.closed=0;this.state='idle';
+  this.stable=U;this.lastGood=this.lastRight=this.lastLeft=-Infinity;
+  this.votes=[];this.first=[];this.release=null;this.state='idle';
   this.stroke=[];this.lock=U;this.lid=this.rid=null;this.armed=false;
+  this.missing=false;this.recovered=0;this.lastPen=null;
  }
  cancel(reason){
   const active=this.state==='drawing',lock=this.lock,points=this.stroke;
   this.reset();
   if(active)this.emit('cancel',{reason,lock,points});
  }
- step(hands,t,shortSide){
-  const l=hands.Left,r=hands.Right;
-  if(t-this.lastLeft>380||(l&&l.id!==this.lid)){this.stable=U;this.streak=0}
+ select(l,t){
+  if(t-this.lastLeft>500||(l&&l.id!==this.lid)){
+   this.votes=[];this.stable=U;
+  }
   if(l){
    this.lid=l.id;this.lastLeft=t;
-   this.streak=l.pred===this.prev?this.streak+1:1;this.prev=l.pred;
-   if(this.streak>=3&&l.pred!==U){
+   this.votes.push({v:l.pred,t});
+   this.votes=this.votes.slice(-5).filter(q=>t-q.t<=800);
+   if(l.pred!==U&&(this.stable===l.pred||this.votes.filter(q=>q.v===l.pred).length>=3)){
     if(this.stable!==l.pred)this.emit('pose',{pred:l.pred});
     this.stable=l.pred;this.lastGood=t;
    }
   }
-  if(t-this.lastGood>380)this.stable=U;
-  if(t-this.lastRight>380||(r&&r.id!==this.rid)){
-   if(this.state==='drawing'){this.cancel('右手跟踪中断，请重新起笔');return}
-   this.armed=false;this.open=this.closed=0;
+  if(t-this.lastGood>500)this.stable=U;
+ }
+ finish(shortSide,reason,ms){
+  const result=recognize(this.stroke,shortSide,this.options.win);
+  const auto=reason==='lost';
+  // A dropout never generates a free weave or an invented endpoint.
+  if(auto&&(result.pred===U||this.stroke.length<6)){
+   this.cancel('暂时没跟上，笔迹还不完整。请在画面中间再画一次');return;
   }
-  if(!r)return;
-  this.lastRight=t;this.rid=r.id;
-  const pinch=this.options.pinch??.32;
-  const down=r.pinch<pinch,up=r.pinch>pinch+.17;
-  this.open=up?this.open+1:0;this.closed=down?this.closed+1:0;
+  const data={...result,lock:this.lock,points:this.stroke,recovered:this.recovered,
+   endReason:reason,releaseMs:auto?0:ms,missingMs:auto?ms:0};
+  this.state='idle';this.armed=!auto;this.release=null;this.missing=false;this.stroke=[];this.lock=U;
+  this.emit('finish',data);
+ }
+ step(hands,t,shortSide,fixed=U){
+  const l=hands.Left,r=hands.Right;
+  if(fixed===U)this.select(l,t);else this.stable=fixed;
+  const drawing=this.state==='drawing',dt=t-this.lastRight;
+  if(drawing&&dt>500){this.finish(shortSide,'lost',dt);return}
+  if(!r){
+   this.first=[];this.release=null;
+   if(drawing)this.missing=true;
+   if(dt>500)this.armed=false;
+   return;
+  }
   const point={x:r.xy[8].x,y:r.xy[8].y,t};
-  if(this.closed===1)this.first=point;
-  if(this.state==='show'&&t-this.endTime>480)this.state='idle';
-  if(this.state==='idle'){
+  if(drawing&&(this.missing||this.rid!==r.id)){
+   const jump=dist(this.lastPen,point)/shortSide;
+   if(jump>(this.rid!==r.id ? .29 : .50)){
+    this.cancel('绘制手位置跳变，已取消跨手连线');return;
+   }
+   this.recovered++;this.release=null;
+   this.emit('recover',{reason:'重新跟踪',gapMs:dt,jump});
+  }else if(!drawing&&(dt>500||this.rid!==r.id)){
+   this.first=[];this.armed=false;
+  }
+  this.missing=false;this.lastRight=t;this.rid=r.id;this.lastPen=point;
+  const pinch=this.options.pinch??.32;
+  const down=r.pinch<=pinch,up=r.pinch>=pinch+.21;
+  if(!drawing){
    if(up)this.armed=true;
-
-   if(this.armed&&this.closed>=2&&this.stable!==U){
+   if(!this.armed)return;
+   if(down||this.first.length&&r.pinch<=pinch+.055)this.first.push(point);
+   else this.first=[];
+   this.first=this.first.filter(p=>t-p.t<=400);
+   if(this.first.length>=2&&t-this.first[0].t>=30&&this.stable!==U){
     this.state='drawing';this.lock=this.stable;this.armed=false;
-    this.stroke=[this.first,point];this.startTime=t;
-    this.emit('start',{lock:this.lock,base:l?.base||U});
+    this.stroke=this.first;this.first=[];this.startTime=this.stroke[0].t;this.recovered=0;
+    this.emit('start',{lock:this.lock,base:l?.base||U,source:fixed===U?'gesture':'fixed'});
    }
-  }else if(this.state==='drawing'){
-   if(t-this.startTime>8000){this.cancel('绘制超过 8 秒，请重新起笔');return}
-   if(!up)this.stroke.push(point);
-   if(this.open>=2){
-    const result=recognize(this.stroke,shortSide,this.options.win);
-    this.state='show';this.endTime=t;this.armed=true;
-    this.emit('finish',{...result,lock:this.lock,points:this.stroke});
-    this.stroke=[];this.lock=U;
+   return;
+  }
+  if(t-this.startTime>12000){this.cancel('单笔超过 12 秒，请分开两指重新起笔');return}
+  // Freeze the tip during a possible release. Its opening motion is not ink.
+  if(up||this.release&&r.pinch>pinch+.12){
+   this.release??={t,count:0};
+   this.release.count++;
+   const ms=t-this.release.t;
+   if(this.release.count>=3&&ms>=145){
+    this.finish(shortSide,'release',ms);
    }
+  }else{
+   if(this.release){
+    this.recovered++;
+    this.emit('recover',{reason:'短暂分指',gapMs:t-this.release.t,frames:this.release.count});
+    this.release=null;
+   }
+   this.stroke.push(point);
   }
  }
 }
-if(typeof module!=='undefined')module.exports={predictPose,recognize,Tracker,Casting,jitterStats,handInfo,label,U,poses,glyphs,smooth};
+if(typeof module!=='undefined')module.exports={calibrationThreshold,predictPose,recognize,Tracker,Casting,jitterStats,handInfo,label,U,poses,glyphs,smooth};

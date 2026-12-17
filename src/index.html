@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>手势魔法师 · 蚀月之庭</title>
+<title>手势魔法师 · 连续绘阵 v2.1</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header><div class="wrap head">
  <div class="brand"><svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="18"/><path d="M24 1L31 17L47 24L31 31L24 47L17 31L1 24L17 17Z M10 10L24 16L38 10L32 24L38 38L24 32L10 38L16 24Z"/><path fill="currentColor" d="M24 15L26 22L33 24L26 26L24 33L22 26L15 24L22 22Z"/></svg><div>手势魔法师<small>LUNAR  ATELIER</small></div></div>
- <nav><button data-page="studio" class="active">自由绘阵</button><button data-page="battle">蚀月试炼</button><button data-page="lab">实验室</button><button data-page="logs">运行日志</button></nav>
+ <nav><button data-page="studio" class="active">自由绘阵</button><button data-page="lab">实验室</button><button data-page="logs">运行日志</button></nav>
  <button id="help" class="quiet"><span class="question">?</span>操作指南</button>
 </div></header>
 <main class="wrap">
@@ -25,10 +25,8 @@
    <button id="shot" title="保存画面" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
    <button id="full" title="舞台全屏" aria-label="舞台全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
   </div>
+  <div id="calPanel" hidden><strong id="calHint"></strong><span id="calText"></span><progress max="1" id="calTime"></progress><button id="calCancel">取消校准</button></div>
   <div id="castProgress" hidden></div>
-  <div id="challenge" hidden>
-    <div id="chapter"></div><h1 id="bossName"></h1><p id="intro"></p><button id="fight" class="primary">进入试炼</button>
-  </div>
   <div id="caption"><strong id="spell"></strong><div id="hint"></div></div>
  </div>
  <div class="bar">
@@ -36,7 +34,7 @@
   <label><input type="checkbox" id="bones">骨架</label>
   <label><input type="checkbox" id="showVideo" checked>实景</label>
   <label><input type="checkbox" id="sound" checked>音效</label>
-  <label><input type="checkbox" id="swap">交换左右手</label>
+  <label><input type="checkbox" id="swap" checked>画面左侧绘制</label>
   <button class="quiet" id="options"><svg viewBox="0 0 24 24"><path d="M2 7h4m4 0h12M2 17h12m4 0h4"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>设置</button>
  </div>
  <div class="readings" id="readings" hidden></div>
@@ -49,30 +47,21 @@
  <button data-element="bolt"><svg viewBox="0 0 40 40"><path d="M24 3L7 23H19L16 37L33 16H21Z"/></svg><b>雷</b><small>剪刀手</small></button>
  </div>
  <div id="freeControls">
+ <div id="fixedRow" hidden><label><input type="checkbox" id="fixed">固定元素</label><button id="calibrate">校准捏合</button></div>
  <hr>
  <h2><span class="step">02</span>绘制符文 <small id="amount"></small></h2>
  <div id="runes"></div>
  <label class="slider">对称瓣数<input id="petal" type="range" min="3" max="16" value="8"><output id="petalOut">8</output></label>
- <div class="row smallrow"><label><input type="checkbox" id="thread" checked>自由织纹</label><label><input type="checkbox" id="links" checked>共鸣连线</label></div>
- <div class="note" id="guide">按住左键画线或曲线，松开成阵。点击上方图样试放。调节瓣数可重绘上一阵。</div>
- </div>
- <div id="combat" hidden>
- <hr><h2><span class="step">02</span>试炼手册</h2>
- <div class="skills">
- <div><b>一</b><span>横斩<small>横穿发光核心，造成重击</small></span></div>
- <div><b>丨</b><span>穿甲<small>竖线击碎护甲，打断蓄力</small></span></div>
- <div><b>〇</b><span>回护<small>红色预警时画圆，反弹攻击</small></span></div>
- </div>
- <div class="note" id="battleNote"></div>
- <label class="difficulty">难度<select id="difficulty"><option value="1.3">初行</option><option value="1">猎人</option><option value=".72">残月</option></select></label>
- <div class="row"><button id="retry">重试本关</button><button id="newGame">重新开始</button></div>
+ <div class="row smallrow"><label><input type="checkbox" id="thread">自由织纹</label><label><input type="checkbox" id="links" checked>共鸣连线</label></div>
+ <label class="lifeRow">新法阵时长<select id="life"><option value="4">4 秒</option><option value="8" selected>8 秒</option><option value="15">15 秒</option><option value="30">30 秒</option><option value="0">永久保留</option></select></label>
+ <div class="note" id="guide">按住左键画，松开成阵。点击图样可试放。开启自由织纹后也能画曲线。</div>
  </div>
  </aside>
  <aside id="lab" hidden class="panel">
  <h2>个人实验采集</h2>
  <div class="fields">
  <label>数据集<select id="split"><option>调参</option><option>测试</option></select></label>
- <label>任务<select id="task"><option value="combo">双手组合</option><option value="static">左手静态</option><option value="still">静止抖动</option></select></label>
+ <label>任务<select id="task"><option value="combo">双手组合</option><option value="static">选系手静态</option><option value="still">静止抖动</option></select></label>
  <label>预期手势<select id="expectPose"></select></label>
  <label>预期轨迹<select id="expectGlyph"></select></label>
  <label>光照<select id="light"><option>正常</option><option>偏暗</option><option>逆光</option></select></label>
@@ -99,22 +88,22 @@
 <dialog id="manual"><button class="x">×</button>
 <h2>第一次施法</h2>
 <p>鼠标按住左键画，松开成阵。按 1 / 2 / 3 切换火、水、雷。触摸屏可直接拖画。点阵型卡片可试放示例。</p>
-<p>用摄像头时左手握拳选火、张掌选水、剪刀手选雷。右手先张开，再捏合拇指和食指，移动后原地松开。勾选骨架核对 L / R，反了就交换左右手。取消「实景」仍可用手势操控。</p>
+<p>在镜像画面左右各放一只手。默认左侧画，右侧握拳选火、张掌选水、剪刀手选雷。绘制手先分开拇指和食指，再捏合移动。画完分开两指，保持约 0.2 秒。捏合后本笔的元素已锁定，另一只手可以放下。取消「画面左侧绘制」可换到右侧。只在开始时按位置分配，识别后可移动到中间。打开骨架可核对分工。</p>
+<p>捏合不稳定时，点「校准捏合」，跟随倒计时先分开两指再捏合。只调整本页的起笔阈值，设置中可恢复标准。只想练习一只手时，开相机后勾选「固定元素」，点击元素按钮或按 1 / 2 / 3。实验室会自动恢复双手识别。</p>
 <h3>自由绘阵</h3>
-<p>笔迹外接框的中心是阵心，最长边是直径。反向画，内圈就会反向旋转。开启自由织纹后，曲线会按你选择的瓣数镜像复制。拖动瓣数并松开，也能重绘最后一个阵。左边的线和右边的线可以交叠，不同元素相交时会产生连线。可保留 12 个阵，之后替换最早的一个。</p>
-<p>空格或右手比 V 保持约 0.7 秒可停止绘制与动画，放下再比一次继续。右手停止动作可在设置切换。Z 撤回，回转箭头清空，相机图标导出画布。实验室不启用停止手势或自由织纹，沿用三分类。</p>
-<h3>蚀月试炼</h3>
-<p>三场首领战。用线穿过亮点，切换元素再画一个相交的阵可触发额外伤害。护甲亮起时先用竖线击破。敌人蓄力末段会变红，在任意位置画圆反击，越接近落击伤害越高。短时间连续施法会耗尽体力，停止施法可自动恢复。每关击败首领可恢复生命。暂停可观察画面，离开试炼会自动暂停。</p>
-<p>在实验室先选真实标签，点开始，再做动作。静止抖动任务只需保持右手食指静止。左手静态任务采集倒计时结束时的稳定结果，双手组合任务记录第一笔。漏检也应保留。</p>
-<p>浏览器拒绝摄像头时，检查地址栏的相机权限及 Windows 隐私设置，关闭占用相机的程序。更多说明见项目内的使用指南。</p>
+<p>绘制手短暂消失时可以接回。超过半秒会尝试用已有笔迹收笔，太短或形状不明确的笔迹会取消。重新张开两指再开始下一笔。笔迹外接框的中心是阵心，最长边是直径。反向画，内圈就会反向旋转。开启自由织纹后，曲线会按你选择的瓣数镜像复制。拖动瓣数并松开，也能重绘最后一个阵。左边的线和右边的线可以交叠，不同元素相交时会产生连线。可保留 12 个阵，之后替换最早的一个。</p>
+<p>每个阵默认持续 8 秒，最后 2 秒淡出。调整时长只影响新阵。Z 撤回，回转箭头清空，相机图标导出画布。空格或绘制手比 V 保持约 0.7 秒暂停，放下再比一次继续。设置中可改成撤回或清空。实验室禁用停止手势和自由织纹。</p>
+<h3>实验记录</h3>
+<p>在实验室先选真实标签，点开始，再做动作。静止抖动任务只需保持绘制手食指静止。选系手静态任务采集倒计时结束时的稳定结果，双手组合任务记录第一笔。漏检也应保留。</p>
+<p>浏览器拒绝摄像头时，检查地址栏的相机权限及 Windows 隐私设置，关闭占用相机的程序。</p>
 </dialog>
 <dialog id="prefs"><button class="x">×</button><h2>识别设置</h2>
-<label>右手停止手势<select id="holdPose"><option value="bolt">剪刀手 V</option><option value="point">只伸食指</option><option value="off">关闭手势</option></select></label>
+<label>绘制手停止手势<select id="holdPose"><option value="bolt">剪刀手 V</option><option value="point">只伸食指</option><option value="off">关闭手势</option></select></label>
 <label>停止后的效果<select id="holdAction"><option value="pause">暂停 / 继续</option><option value="undo">撤回最后一阵</option><option value="clear">清空全部阵</option></select></label>
-<p>保持 0.7 秒，松开后再做才能再次触发。战斗中固定为暂停 / 继续，实验室禁用。</p>
+<p>保持 0.7 秒，松开后再做才能再次触发。只在自由绘阵生效，绘制中不会触发。</p>
 <label>推理设备<select id="device"><option value="CPU">CPU · 兼容优先</option><option value="GPU">GPU · 尝试加速</option></select></label>
 <label>推理画面宽度<select id="resolution"><option>640</option><option>480</option><option>960</option></select></label>
-<label>右手捏合阈值<select id="pinch"><option value="0.32">标准 0.32</option><option value="0.25">严格 0.25</option><option value="0.4">宽松 0.40</option></select></label>
+<label>起笔捏合阈值<select id="pinch"><option value="0.32">标准 0.32</option><option value="0.25">严格 0.25</option><option value="0.4">宽松 0.40</option></select></label>
 <label>平滑窗口<select id="win"><option>3</option><option>5</option><option>1</option></select></label>
 <p>捏合阈值是两指距离与掌尺度的比值。开始绘制困难时调高，容易误触时调低。窗口越大，轨迹越平滑，在线响应越慢。更换设备或分辨率需先关闭摄像头。测试轮请固定参数。</p>
 </dialog>

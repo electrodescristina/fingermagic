@@ -151,36 +151,29 @@ nav{gap:14px;margin:0}nav button{font-size:15px}
 #freeze{color:var(--gold);font-size:15px}
 #freeze.on{background:#f7dfa9;color:#151b30}
 #castProgress{position:absolute;left:0;top:0;height:4px;background:#74ffe4;box-shadow:0 0 15px #74ffe4}
-.slider,.smallrow,.difficulty{margin-top:18px;justify-content:space-between;gap:9px}
+.slider,.smallrow,.lifeRow{margin-top:18px;justify-content:space-between;gap:9px}
 .slider input{min-width:0;width:50%;flex:1;accent-color:var(--accent)}
 .slider output{font-size:17px;color:var(--accent);width:22px;text-align:right}
 .smallrow{margin-top:12px}
 .note{line-height:1.75;padding:12px;font-size:13px}
-#challenge{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:0 20px 7%;text-align:center;z-index:1;background:linear-gradient(transparent 26%,#05041164 47%,#050411f5 80%)}
-#chapter{font:14px Georgia;color:#ebc598;letter-spacing:5px}
-#bossName{margin:3px 0;font:600 clamp(25px,2.4vw,40px) "Noto Serif CJK SC",SimSun,serif;letter-spacing:5px}
-#intro{margin:4px 0 17px;color:#ded7e1}
-#fight{letter-spacing:3px;min-width:180px}
 .tools,.hud{z-index:2}
-.skills>div{display:flex;align-items:center;gap:14px;margin:12px 0}
-.skills b{display:grid;place-items:center;border:1px solid #5d5460;border-radius:50%;color:var(--gold);width:40px;height:40px;font-size:18px;font-weight:400}
-.skills small{display:block}
-#battleNote{min-height:74px}
-#difficulty{padding:6px 12px}
-#stage.fighting .hud{top:10px;left:10px}
-#stage.fighting .tools{top:10px;right:10px}
-#stage.fighting #fps{display:none}
-#stage.fighting #caption{padding:16px 3px 9px}
-#stage.fighting #spell{font-size:17px;letter-spacing:2px}
 .bar{padding:14px 18px}
 @media(max-width:1100px){#studio{padding:15px}nav{gap:4px}.bar{gap:6px;padding:9px}.bar label{font-size:12px}}
 @media(max-width:810px){nav button{font-size:14px;padding:0 9px}.head{gap:4px}
 #stage .hud{left:6px;top:6px}.tools{top:6px;right:6px;gap:4px}
 .tools button{height:27px;min-width:27px;padding:4px}.tools svg{width:14px;height:14px}
-#fps{display:none}#caption,#stage.fighting #caption{padding:6px 4px}
-#spell,#stage.fighting #spell{font-size:14px}#hint{font-size:11px}
-#intro{font-size:11px;margin:0 0 6px}#challenge{padding-bottom:4%}#bossName{font-size:20px}#fight{padding:6px;font-size:12px}
-#chapter{font-size:10px}.status{font-size:11px;padding:4px 7px}
+#fps{display:none}#caption{padding:6px 4px}
+#spell{font-size:14px}#hint{font-size:11px}
+.status{font-size:11px;padding:4px 7px}
 #board{width:100%}footer{flex-wrap:wrap}.bar .primary{padding:8px}
 }
 
+
+.lifeRow,#fixedRow{margin-top:12px;font-size:14px}.lifeRow select{padding:6px 10px}.readings{font-variant-numeric:tabular-nums}
+
+#fixedRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#fixedRow button{font-size:13px;padding:6px 10px;color:var(--gold)}
+#calPanel{position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:#04081c9c}
+#calHint{font-size:clamp(18px,2.1vw,30px);color:#fff4d7}
+#calTime{accent-color:#e7c790;width:48%;height:8px}
+#calText{font-size:14px}
