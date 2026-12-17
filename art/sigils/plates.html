@@ -1,0 +1,61 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>阵纹图谱 · 组合示例</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f1e8db;background:#080d18;font-family:'Noto Serif CJK SC',serif;font-weight:600}
+main{isolation:isolate;position:relative;width:1480px;padding:58px 68px 45px;background:radial-gradient(ellipse at 50% 46%,#10192c 0%,#080d1a 67%,#070b14 100%)}header,footer,.title,section,.item,.detail,.unit{display:flex;align-items:center}
+header{justify-content:space-between;border-bottom:1px solid #595346;margin:0 12px;padding:0 0 30px}.title{gap:22px}
+header svg{width:74px;color:#efd59e}
+h1{font-size:46px;letter-spacing:8px;font-weight:600;margin:0;line-height:1.25}
+small,.latin{font:normal 17px Georgia;letter-spacing:4px;color:#dfc692}
+header small{display:block;margin-top:10px;letter-spacing:5px}.sub{color:#9facbe;font:22px 'Noto Sans CJK SC';text-align:right;line-height:1.8}
+section{display:grid;grid-template-columns:repeat(3,1fr);margin:24px 0 0;gap:28px 0}
+.item{flex-direction:column;gap:2px}.item small{color:var(--col);letter-spacing:2px;font:23px Georgia}
+.text{display:flex;align-items:center;justify-content:center;gap:16px;font-size:25px;letter-spacing:3px}
+.text i{display:block;width:4px;height:4px;transform:rotate(45deg);background:#a49982}
+.art{display:block;width:380px;height:380px}
+footer{margin:44px 12px 0;padding-top:23px;border-top:1px solid #514b42;color:#a8b5c9;justify-content:space-between;font:20px 'Noto Sans CJK SC';letter-spacing:1.6px}
+footer small{font-size:17px}
+#stars{position:absolute;inset:0;z-index:-1;overflow:hidden}
+#stars i{position:absolute;background:#bbd0ff;border-radius:50%;opacity:.5}
+#components .item svg{width:327px;height:327px}
+h2{text-align:center;font-size:26px;font-weight:500;letter-spacing:4px;display:flex;align-items:center;gap:24px;justify-content:center;margin:35px auto 0}
+h2:before,h2:after{content:'';display:block;height:1px;width:84px;background:#655a43}
+.detail{margin-top:22px;justify-content:space-between;font:34px Georgia;color:#cbb788}.unit{flex-direction:column;color:#d7e2f2;font:22px 'Noto Sans CJK SC';gap:7px;letter-spacing:2px}.unit svg{width:219px;height:219px}
+.unit:last-child{color:#fbe2bb}
+</style><body>
+<main><div id="stars"></div>
+<header><div class="title"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.45"><circle cx="24" cy="24" r="19"/><path d="M24 2L29 19 46 24 29 29 24 46 19 29 2 24 19 19ZM24 18L29 24 24 30 19 24Z"/></svg><div><h1>九阵图谱</h1><small>LUNAR ATELIER</small></div></div><div class="sub"><div class="latin">GESTURE MAGE　 /　 01</div><div id="subtitle">横线 · 日轮　　竖线 · 星芒　　圆形 · 月华</div></div></header>
+<section></section>
+<div id="combo"></div>
+<footer><span id="foot">画出的轨迹决定主纹，元素决定颜色与阵心。</span><small>FOLIO　Ⅰ　 /　 Ⅱ</small></footer>
+</main>
+<script src="sigils.js"></script>
+<script>
+const S=Sigils,N=S.names,doc=document,show=(x,v)=>doc.querySelector(x).innerHTML=v;
+let seed=12349;
+const rand=()=>((seed=seed*16807%2147483647)/2147483647);
+show('#stars',Array.from({length:285},()=>{let w=rand()*1.95+.4;return '<i style="left:'+rand()*100+'%;top:'+rand()*100+'%;width:'+w+'px;height:'+w+'px"></i>'}).join(''));
+function cell(k,name,c){
+ const content=S.svg(c,{id:'P'+k,size:420}).replace('<svg ','<svg class="art" ');
+ return '<div class="item" style="--col:'+S.hues[c.hue][1]+'">'+content+'<div class="text"><small>'+k+'</small><i></i>'+name+'</div></div>';
+}
+function atlas(){
+ let grid='';
+ S.elements.forEach((el,i)=>S.glyphs.forEach((f,j)=>{
+  const k='ABC'[i]+(j+1);
+  grid+=cell(k,N[el]+' · '+N[f],S.recipe(el,f));
+ }));
+ show('section',grid);
+}
+function pieces(){
+ doc.body.id='components';
+ show('h1','阵纹拆解');show('.latin','GESTURE MAGE　 /　 02');
+ show('#subtitle','同一套水系配色，试换六种主纹');
+ show('section',S.forms.map((f,i)=>cell('0'+(i+1),N[f],{figure:f,hue:'water',heart:'none',frame:'none',runes:0})).join(''));
+ const c={...S.recipe('bolt','ring'),figure:'lotus',frame:'seal',runes:12};
+ function component(k,n){return '<div class="unit">'+S.svg(c,{id:'unit'+k,only:k||null,size:242})+n+'</div>'}
+ show('#combo','<h2>组合示例　·　雷系莲灯</h2><div class="detail">'+[component('rim','星钥外环'),component('band','十二枚符文'),component('figure','莲灯主纹'),component('heart','闪电阵心')].join('＋')+'＝'+component('','成阵')+'</div>');
+ show('#foot','所有部件共用同一个中心，对齐叠放即可。');show('footer small','FOLIO　Ⅱ　 /　 Ⅱ');
+}
+location.hash==='#parts'?pieces():atlas();
+</script></body></html>

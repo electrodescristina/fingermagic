@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>阵纹工坊 · 手势魔法师</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f2ece0;background:#090d16;font:14px/1.5 "Microsoft YaHei",sans-serif;--edge:#2a3243;--muted:#98a5ba;--gold:#edd2a0;--tone:#56e3ff}
+header,main,footer{width:min(1280px,94%);margin:auto}button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{border:1px solid var(--edge);background:#161d2b;border-radius:9px;padding:8px 14px;transition:background .15s,border-color .15s}button:hover{background:#232c3d;border-color:#56657c}button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}button.on{background:color-mix(in srgb,var(--tone) 8%,#131824);color:var(--tone);border-color:color-mix(in srgb,var(--tone) 68%,transparent)}
+h1,h2,p{margin:0}header,footer,.row,.hero,.label,.top,.under,.pick,.flat{display:flex;align-items:center}header,footer,.label,.top,.under,.row{justify-content:space-between}header{gap:14px;padding:20px 0}.hero{gap:12px}.hero svg{color:var(--gold);width:46px;height:46px}h1,#name{font:600 23px/1.3 "Noto Serif CJK SC",SimSun,serif;letter-spacing:3px}.hero small{font:11px Georgia;letter-spacing:2.4px;color:var(--gold)}header .flat{gap:9px}button.primary{background:var(--gold);color:#241f18;border-color:var(--gold);font-weight:bold}.primary:hover{background:#ffe2b4}
+main{display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:16px}.left{display:flex;flex-direction:column;gap:14px;min-width:0}
+#stage,aside,#gallery{border:1px solid var(--edge);border-radius:18px;overflow:hidden;position:relative;background:#101622}
+#stage{isolation:isolate;display:flex;flex-direction:column;min-height:470px;flex:1;background:radial-gradient(ellipse at center,#162039 0%,#0a1021 46%,#060a14 82%);padding:18px 21px}
+#stage:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle at 24% 48%,#afbdeb 0 .6px,transparent 1.2px) 0 0/217px 157px,radial-gradient(circle at 83% 15%,#9cacd0 0 .7px,transparent 1.3px) 0 0/149px 211px;opacity:.43}
+#stage[data-bg="light"]{background:linear-gradient(145deg,#aaa9aa,#e6e1dc 55%,#c5bfbb);color:#181e2e}
+#stage[data-bg="grid"]{background:conic-gradient(#434c58 90deg,#505a67 0 180deg,#434c58 0 270deg,#505a67 0) 0 0/34px 34px}
+#stage:not([data-bg=night]):after{display:none}.top,.under{position:relative;z-index:1;gap:12px}.top b{font:14px Georgia;letter-spacing:2px;color:var(--gold)}#stage[data-bg=light] .top b{color:#24232b}
+#stage[data-bg=light] #caption{color:#33323d}
+#preview{display:grid;place-items:center;flex:1;min-height:0;position:relative;margin:0 auto;width:100%}
+#preview svg{display:block;position:absolute;width:100%;height:100%;overflow:visible}
+#preview.mini svg{width:116px;height:116px}
+#caption{color:#acbbd2;margin-top:5px;font-size:13px}
+#stage button,#stage select{background:#101522df;padding:6px 10px;border-color:#394253;color:#e8edf7;font-size:13px}
+#stage button.on{border-color:var(--gold);color:var(--gold)}
+.flat{gap:7px}#gallery{padding:14px 19px 15px}h2,.label{font-size:14px;font-weight:500}.muted,footer,#caption{color:var(--muted)}.muted,footer{font-size:12px}
+#presets{display:grid;grid-template-columns:repeat(9,1fr);gap:7px;margin-top:10px}
+#presets button{display:grid;place-items:center;padding:5px 2px 6px;gap:2px;min-width:0;color:#b8c6d9;font:13px Georgia;letter-spacing:1px}#presets svg{width:100%;height:auto;max-width:68px}#presets button.on{color:var(--tone)}
+aside{padding:20px 22px}aside .row:first-child{margin-bottom:15px}
+section{border-top:1px solid #242d3c;margin-top:16px;padding-top:14px}.label{gap:8px;margin-bottom:9px}.label b,.row h2{font-weight:600;letter-spacing:1px}
+.pick{display:grid;gap:7px;grid-template-columns:repeat(4,1fr)}.pick button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;white-space:nowrap;padding:8px 0;font-size:13px}
+#hue button i{width:10px;height:10px;background:var(--sw);border-radius:100%;box-shadow:0 0 9px var(--sw)}
+#figure{grid-template-columns:repeat(3,1fr)}#figure button{flex-direction:column;gap:0;padding:7px 0}#figure svg{width:74px;height:52px}#frame button{flex-direction:column;gap:3px;padding-top:4px}#frame svg{width:46px;height:46px}
+#runes{grid-template-columns:repeat(3,1fr);flex:1}
+.inline{display:flex;align-items:center;gap:17px;margin-top:13px}#heart{flex:1;padding:6px 8px}input[type=range]{accent-color:var(--tone);flex:1;margin:0;width:50%}output{min-width:46px;text-align:right;color:var(--tone);font-size:13px;font-variant-numeric:tabular-nums}
+.ghost{background:transparent;border:0;padding:2px;color:var(--gold);font-size:13px}footer{gap:10px;padding:14px 0 24px;flex-wrap:wrap}#toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:11px 20px;background:#fff1cd;color:#182338;box-shadow:0 5px 24px #04050966;border-radius:20px;z-index:4}
+@media(min-width:1550px){#stage{min-height:610px}}
+@media(max-width:1050px){main{grid-template-columns:minmax(0,1fr) 322px}aside{padding:16px}#presets{grid-template-columns:repeat(3,1fr)}#presets button{display:flex;justify-content:center;gap:7px;padding:3px 0}#presets svg{width:40px}#stage{padding:14px;min-height:415px}#name{font-size:19px}#caption{font-size:11px}}
+@media(max-width:780px){header{padding:13px 0}.hero{gap:6px}h1{font-size:18px}.hero small{font-size:9px;letter-spacing:1px}header button{font-size:12px;padding:7px 9px}.hero svg{width:34px}main{grid-template-columns:1fr}#stage{min-height:clamp(405px,89vw,570px)}#gallery{padding:12px}#presets{grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}#presets button{display:grid;padding:3px 0;font-size:11px;gap:3px}#presets svg{width:100%}.muted{font-size:11px}.under .flat{flex-direction:column;gap:4px}#name{font-size:17px}#stage button{font-size:11px;padding:4px 8px}#preview{margin:0}h2{font-size:13px}.under{gap:5px}#caption{max-width:210px}#figure svg{height:65px}}
+@media(max-width:415px){.hero svg{display:none}header .flat{gap:4px}.row .muted{max-width:68%}}
+</style></head>
+<body>
+<header><div class="hero"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="24" cy="24" r="19"/><path d="M24 2L29 19 46 24 29 29 24 46 19 29 2 24 19 19ZM24 18L29 24 24 30 19 24Z"/></svg><div><h1>阵纹工坊</h1><small>LUNAR ATELIER</small></div></div><div class="flat"><button id="svgOut">导出 SVG</button><button id="pngOut" class="primary">下载透明 PNG</button></div></header>
+<main>
+<div class="left"><div id="stage" data-bg="night">
+<div class="top"><b id="code">A1</b><div class="flat"><select id="bg" aria-label="舞台背景"><option value="night">夜色背景</option><option value="light">浅色背景</option><option value="grid">透明格预览</option></select><button id="scale">缩小看</button></div></div>
+<div id="preview"></div>
+<div class="under"><div><div id="name"></div><div id="caption"></div></div><div class="flat"><button id="reset">还原预设</button><button id="play">暂停旋转</button></div></div>
+</div>
+<div id="gallery"><div class="row"><h2>九种预设</h2><span class="muted">A 火 · B 水 · C 雷　 /　 1 横线 · 2 竖线 · 3 圆形</span></div><div id="presets"></div></div></div>
+<aside>
+<div class="row"><h2>自由组合</h2><button class="ghost" id="copy">复制搭配</button></div>
+<div class="label"><b>配色</b><small class="muted">切换时同步阵心</small></div><div id="hue" class="pick"></div>
+<section><div class="label"><b>主纹</b><small class="muted">选择一种几何图案</small></div><div id="figure" class="pick"></div></section>
+<section><div class="label"><b>外环</b></div><div id="frame" class="pick"></div>
+<div class="inline"><label for="heart">阵心</label><select id="heart"></select></div>
+<div class="inline"><span>符文</span><div class="pick" id="runes"></div></div></section>
+<section><div class="inline" style="margin:0"><label for="weight">线宽</label><input type="range" id="weight" min="70" max="150" value="100" step="5"><output id="wVal" for="weight"></output></div>
+<div class="inline"><label for="glow">发光</label><input type="range" id="glow" min="0" max="150" value="100" step="5"><output id="gVal" for="glow"></output></div></section>
+</aside>
+</main><footer><span>透明底 · 1024 × 1024　导出保留当前角度与光晕。缩小预览会自动省去细节。</span><button class="ghost" id="jsonOut">保存搭配 JSON ↓</button></footer>
+<div id="toast" hidden></div>
+<script>/*LIBRARY*/</script>
+<script>
+const S=Sigils,$=id=>document.getElementById(id),N=S.names;
+const recipes={};let state,code,mini=false,playing=!matchMedia('(prefers-reduced-motion: reduce)').matches,angle=0,t0=0,notice;
+function button(host,k,title,inner,action){
+ const b=document.createElement('button');b.dataset.key=k;b.title=title;b.setAttribute('aria-label',title);b.innerHTML=inner;b.onclick=action;$(host).appendChild(b);return b;
+}
+function reset(k){code=k;state={...recipes[k]};angle=0;render()}
+S.elements.forEach((e,i)=>S.glyphs.forEach((f,j)=>{
+ const k='ABC'[i]+(j+1),cfg=recipes[k]=S.recipe(e,f);
+ button('presets',k,k+' '+N[e]+' · '+N[f],S.svg({...cfg,mini:true,glow:.3},{id:k,size:70})+k,()=>reset(k));
+}));
+for(const [key,options] of Object.entries({hue:Object.keys(S.hues),figure:S.forms,frame:S.frames,runes:[0,6,12]})){
+ for(const value of options){
+  let icon='',label=key==='runes'?(value?value+' 枚':'无'):N[value];
+  if(key==='hue')icon='<i style="--sw:'+S.hues[value][1]+'"></i>';
+  if(['figure','frame'].includes(key)&&value!=='none'){
+   const shape=S.svg({[key]:value,weight:1.45,glow:0},{id:'ico'+value,only:key==='frame'?'rim':'figure',flat:true,size:64});
+   icon=shape.replaceAll('#ffffff','currentColor').replace('-256 -256 512 512',key==='figure'?'-175 -175 350 350':'-245 -245 490 490');
+  }
+  if(value==='none')icon='<svg viewBox="0 0 40 40" fill="none" stroke="currentColor"><path d="M9 31L31 9"/></svg>';
+  button(key,value,label,icon+label,()=>{
+   state[key]=value;
+   if(key==='hue')state.heart=S.hearts[Object.keys(S.hues).indexOf(value)];
+   render();
+  });
+ }
+}
+S.hearts.forEach(k=>$('heart').add(new Option(N[k],k)));
+$('heart').onchange=e=>{state.heart=e.target.value;render()};
+for(const key of ['weight','glow'])$(key).oninput=e=>{state[key]=e.target.value/100;render()};
+function angles(){
+ return {rim:angle,band:-angle*.64,figure:state.figure==='line'||state.figure==='pillar'?Math.sin(angle*.05)*4:-angle*.29,heart:0};
+}
+function update(){
+ for(const [k,v] of Object.entries(angles()))$('preview').querySelector('[data-part='+k+']')?.setAttribute('transform','rotate('+v+')');
+}
+function describe(){
+ return [N[state.hue],N[state.figure],N[state.frame]+'外环',N[state.heart]+'阵心',state.runes+' 枚符文','线宽 '+Math.round(state.weight*100)+'%','发光 '+Math.round(state.glow*100)+'%'].join(' / ');
+}
+function render(){
+ document.body.style.setProperty('--tone',S.hues[state.hue][1]);
+ const custom=Object.keys(state).some(k=>state[k]!==recipes[code][k]);
+ $('code').textContent=code+(custom?'　/　自选':'　/　预设');
+ $('name').textContent=N[state.hue]+' · '+N[state.figure];
+ $('caption').textContent=N[state.frame]+'外环　'+N[state.heart]+'阵心　'+(mini?'小尺寸':state.runes+' 枚符文');
+ $('heart').value=state.heart;
+ for(const k of ['weight','glow']){$(k).value=Math.round(state[k]*100);$(k==='weight'?'wVal':'gVal').textContent=$(k).value+'%'}
+ for(const b of document.querySelectorAll('[data-key]')){
+  const host=b.parentElement.id,chosen=b.dataset.key===String(host==='presets'?code:state[host]);
+  b.classList.toggle('on',chosen);b.setAttribute('aria-pressed',chosen);
+ }
+ $('preview').innerHTML=S.svg({...state,mini},{id:'previewSVG',angles:angles(),size:512});
+ $('preview').classList.toggle('mini',mini);
+ $('scale').classList.toggle('on',mini);$('scale').textContent=mini?'看原图':'缩小看';
+ $('play').textContent=playing?'暂停旋转':'开始旋转';
+}
+function run(t){
+ requestAnimationFrame(run);
+ if(t-t0<1000/30)return;
+ if(playing&&!document.hidden){angle+=Math.min(t-t0,70)*.0045;update()}
+ t0=t;
+}
+$('bg').onchange=e=>$('stage').dataset.bg=e.target.value;
+$('reset').onclick=()=>reset(code);
+$('scale').onclick=()=>{mini=!mini;render()};
+$('play').onclick=()=>{playing=!playing;render()};
+function toast(t){clearTimeout(notice);$('toast').textContent=t;$('toast').hidden=false;notice=setTimeout(()=>$('toast').hidden=true,2400)}
+function download(blob,ext){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=[code,state.hue,state.figure].join('-')+'.'+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+$('copy').onclick=async()=>{
+ const s=describe();
+ try{await navigator.clipboard.writeText(s);toast('已复制这套搭配')}
+ catch{prompt('复制这套搭配',s)}
+};
+function artwork(){return new Blob([S.svg(state,{angles:angles()})],{type:'image/svg+xml;charset=utf-8'})}
+$('svgOut').onclick=()=>download(artwork(),'svg');
+$('jsonOut').onclick=()=>download(new Blob([JSON.stringify({...state,angles:angles()},null,2)],{type:'application/json'}),'json');
+$('pngOut').onclick=async()=>{
+ const img=new Image(),url=URL.createObjectURL(artwork());img.src=url;
+ try{
+  await img.decode();const c=document.createElement('canvas');c.width=c.height=1024;
+  c.getContext('2d').drawImage(img,0,0,1024,1024);
+  c.toBlob(blob=>blob?download(blob,'png'):toast('导出失败，请重试'));
+ }catch{toast('请用新版 Edge 或 Chrome 导出')}finally{URL.revokeObjectURL(url)}
+};
+reset('B3');requestAnimationFrame(run);
+</script>
+</body>
+</html>
