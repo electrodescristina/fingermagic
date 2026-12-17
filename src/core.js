@@ -170,10 +170,11 @@ class Casting{
   const down=r.pinch<pinch,up=r.pinch>pinch+.17;
   this.open=up?this.open+1:0;this.closed=down?this.closed+1:0;
   const point={x:r.xy[8].x,y:r.xy[8].y,t};
+  if(this.closed===1)this.first=point;
   if(this.state==='show'&&t-this.endTime>480)this.state='idle';
   if(this.state==='idle'){
    if(up)this.armed=true;
-   if(this.closed===1)this.first=point;
+
    if(this.armed&&this.closed>=2&&this.stable!==U){
     this.state='drawing';this.lock=this.stable;this.armed=false;
     this.stroke=[this.first,point];this.startTime=t;

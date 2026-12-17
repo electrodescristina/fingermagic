@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-const names={pose:'左手确认',start:'捏合起笔',finish:'轨迹判定',cancel:'中断',camera:'摄像头',error:'异常',trial:'实验',demo:'预览',mouse:'鼠标绘制',perf:'性能采样',config:'设置',init:'启动',tracking:'跟踪变化'};
+const names={circle:'成阵',resonate:'共鸣',battle:'试炼',hold:'停止动作',board:'阵列操作',pose:'左手确认',start:'捏合起笔',finish:'轨迹判定',cancel:'中断',camera:'摄像头',error:'异常',trial:'实验',demo:'预览',mouse:'鼠标绘制',perf:'性能采样',config:'设置',init:'启动',tracking:'跟踪变化'};
 const session=new Date().toISOString(), events=[],frames=[];
 let toastHandle;
 function toast(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastHandle);toastHandle=setTimeout(()=>$('toast').hidden=true,4000)}

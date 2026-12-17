@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>手势魔法师 · 星图工坊</title>
+<title>手势魔法师 · 蚀月之庭</title>
 <style>/*STYLE*/</style>
 </head>
 <body>
 <header><div class="wrap head">
- <div class="brand"><svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="18"/><path d="M24 1L31 17L47 24L31 31L24 47L17 31L1 24L17 17Z M10 10L24 16L38 10L32 24L38 38L24 32L10 38L16 24Z"/><path fill="currentColor" d="M24 15L26 22L33 24L26 26L24 33L22 26L15 24L22 22Z"/></svg><div>手势魔法师<small>ASTRAL ATELIER</small></div></div>
- <nav><button data-page="studio" class="active">施法台</button><button data-page="lab">实验室</button><button data-page="logs">运行日志</button></nav>
+ <div class="brand"><svg viewBox="0 0 48 48" width="44" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="18"/><path d="M24 1L31 17L47 24L31 31L24 47L17 31L1 24L17 17Z M10 10L24 16L38 10L32 24L38 38L24 32L10 38L16 24Z"/><path fill="currentColor" d="M24 15L26 22L33 24L26 26L24 33L22 26L15 24L22 22Z"/></svg><div>手势魔法师<small>LUNAR  ATELIER</small></div></div>
+ <nav><button data-page="studio" class="active">自由绘阵</button><button data-page="battle">蚀月试炼</button><button data-page="lab">实验室</button><button data-page="logs">运行日志</button></nav>
  <button id="help" class="quiet"><span class="question">?</span>操作指南</button>
 </div></header>
 <main class="wrap">
@@ -19,31 +19,54 @@
   <video playsinline muted hidden></video><canvas id="view" width="1120" height="800" aria-label="魔法阵预览与手绘区域"></canvas>
   <div class="hud"><span class="status"><i></i><span id="mode">鼠标练习</span></span><span id="fps" hidden></span></div>
   <div class="tools">
+   <button id="freeze" title="停止或继续（空格）" aria-label="停止或继续">Ⅱ</button>
+   <button id="back" title="撤回最后一个阵（Z）" aria-label="撤回"><svg viewBox="0 0 24 24"><path d="M10 5L3 11l7 6M3 11h11q7 0 7 8"/></svg></button>
    <button id="reset" title="清除画面" aria-label="清除画面"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2.3 8M3 4v6h6"/></svg></button>
    <button id="shot" title="保存画面" aria-label="保存画面"><svg viewBox="0 0 24 24"><path d="M3 6h5l2-3h4l2 3h5v14H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
    <button id="full" title="舞台全屏" aria-label="舞台全屏"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"/></svg></button>
+  </div>
+  <div id="castProgress" hidden></div>
+  <div id="challenge" hidden>
+    <div id="chapter"></div><h1 id="bossName"></h1><p id="intro"></p><button id="fight" class="primary">进入试炼</button>
   </div>
   <div id="caption"><strong id="spell"></strong><div id="hint"></div></div>
  </div>
  <div class="bar">
   <button id="cam" class="primary"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="M16 10l6-4v12l-6-4"/></svg><span>开启摄像头</span></button>
-  <label><input type="checkbox" id="bones" checked>显示骨架</label>
+  <label><input type="checkbox" id="bones">骨架</label>
+  <label><input type="checkbox" id="showVideo" checked>实景</label>
+  <label><input type="checkbox" id="sound" checked>音效</label>
   <label><input type="checkbox" id="swap">交换左右手</label>
   <button class="quiet" id="options"><svg viewBox="0 0 24 24"><path d="M2 7h4m4 0h12M2 17h12m4 0h4"/><circle cx="8" cy="7" r="2"/><circle cx="16" cy="17" r="2"/></svg>设置</button>
  </div>
  <div class="readings" id="readings" hidden></div>
  </div>
  <aside id="studio" class="panel">
- <h2><span class="step">01</span>左手选元素</h2>
+ <h2><span class="step">01</span>选择元素</h2>
  <div class="elements">
  <button data-element="fire"><svg viewBox="0 0 40 40"><path d="M17 36C5 32 5 20 12 14Q12 19 16 20Q23 12 18 3C34 13 39 31 24 36Q29 27 21 21Q21 26 17 28Q15 31 17 36Z"/></svg><b>火</b><small>握拳</small></button>
  <button data-element="water"><svg viewBox="0 0 40 40"><path d="M20 3C18 10 7 16 7 24a13 13 0 1 0 26 0C33 16 22 10 20 3Z M12 24Q12 30 18 32"/></svg><b>水</b><small>张掌</small></button>
  <button data-element="bolt"><svg viewBox="0 0 40 40"><path d="M24 3L7 23H19L16 37L33 16H21Z"/></svg><b>雷</b><small>剪刀手</small></button>
  </div>
+ <div id="freeControls">
  <hr>
- <h2><span class="step">02</span>右手绘符文</h2>
+ <h2><span class="step">02</span>绘制符文 <small id="amount"></small></h2>
  <div id="runes"></div>
- <div class="note" id="guide">点击阵型预览，或在星空中按住鼠标左键绘制，松开即可施法。</div>
+ <label class="slider">对称瓣数<input id="petal" type="range" min="3" max="16" value="8"><output id="petalOut">8</output></label>
+ <div class="row smallrow"><label><input type="checkbox" id="thread" checked>自由织纹</label><label><input type="checkbox" id="links" checked>共鸣连线</label></div>
+ <div class="note" id="guide">按住左键画线或曲线，松开成阵。点击上方图样试放。调节瓣数可重绘上一阵。</div>
+ </div>
+ <div id="combat" hidden>
+ <hr><h2><span class="step">02</span>试炼手册</h2>
+ <div class="skills">
+ <div><b>一</b><span>横斩<small>横穿发光核心，造成重击</small></span></div>
+ <div><b>丨</b><span>穿甲<small>竖线击碎护甲，打断蓄力</small></span></div>
+ <div><b>〇</b><span>回护<small>红色预警时画圆，反弹攻击</small></span></div>
+ </div>
+ <div class="note" id="battleNote"></div>
+ <label class="difficulty">难度<select id="difficulty"><option value="1.3">初行</option><option value="1">猎人</option><option value=".72">残月</option></select></label>
+ <div class="row"><button id="retry">重试本关</button><button id="newGame">重新开始</button></div>
+ </div>
  </aside>
  <aside id="lab" hidden class="panel">
  <h2>个人实验采集</h2>
@@ -71,18 +94,24 @@
  <p>事件按时间倒序排列。保留最近 3,000 条事件和 30,000 帧跟踪数据，关闭页面前请导出。实验数据单独保存在当前浏览器。</p>
  <div id="records"></div>
 </section>
-<footer><span>✦　双手关键点跟踪与轨迹识别</span><span>本地离线运行　·　视频不上传</span></footer>
+<footer><span>空格暂停　·　Z 撤回　·　1 / 2 / 3 切换元素</span><span>本地离线运行　·　视频不上传</span></footer>
 </main>
 <dialog id="manual"><button class="x">×</button>
 <h2>第一次施法</h2>
-<p>先用鼠标试一遍。点选元素，按住左键画横线、竖线或圆形。点击阵型可直接预览。练习和预览不会计入实验。</p>
-<ol><li>开启摄像头，允许访问。双手分别放在画面两侧，掌心朝向镜头。检查骨架的 L 和 R，反了就勾选「交换左右手」。</li>
-<li>左手握拳选火，张掌选水，剪刀手选雷。等元素亮起。右手先张开，再用拇指和食指捏合，看到轨迹后开始移动。</li>
-<li>右手画出至少占画面短边四分之一的符文，最后原地分开两指。画圆时只绕一圈。下次施法前重新张手。</li></ol>
+<p>鼠标按住左键画，松开成阵。按 1 / 2 / 3 切换火、水、雷。触摸屏可直接拖画。点阵型卡片可试放示例。</p>
+<p>用摄像头时左手握拳选火、张掌选水、剪刀手选雷。右手先张开，再捏合拇指和食指，移动后原地松开。勾选骨架核对 L / R，反了就交换左右手。取消「实景」仍可用手势操控。</p>
+<h3>自由绘阵</h3>
+<p>笔迹外接框的中心是阵心，最长边是直径。反向画，内圈就会反向旋转。开启自由织纹后，曲线会按你选择的瓣数镜像复制。拖动瓣数并松开，也能重绘最后一个阵。左边的线和右边的线可以交叠，不同元素相交时会产生连线。可保留 12 个阵，之后替换最早的一个。</p>
+<p>空格或右手比 V 保持约 0.7 秒可停止绘制与动画，放下再比一次继续。右手停止动作可在设置切换。Z 撤回，回转箭头清空，相机图标导出画布。实验室不启用停止手势或自由织纹，沿用三分类。</p>
+<h3>蚀月试炼</h3>
+<p>三场首领战。用线穿过亮点，切换元素再画一个相交的阵可触发额外伤害。护甲亮起时先用竖线击破。敌人蓄力末段会变红，在任意位置画圆反击，越接近落击伤害越高。短时间连续施法会耗尽体力，停止施法可自动恢复。每关击败首领可恢复生命。暂停可观察画面，离开试炼会自动暂停。</p>
 <p>在实验室先选真实标签，点开始，再做动作。静止抖动任务只需保持右手食指静止。左手静态任务采集倒计时结束时的稳定结果，双手组合任务记录第一笔。漏检也应保留。</p>
 <p>浏览器拒绝摄像头时，检查地址栏的相机权限及 Windows 隐私设置，关闭占用相机的程序。更多说明见项目内的使用指南。</p>
 </dialog>
 <dialog id="prefs"><button class="x">×</button><h2>识别设置</h2>
+<label>右手停止手势<select id="holdPose"><option value="bolt">剪刀手 V</option><option value="point">只伸食指</option><option value="off">关闭手势</option></select></label>
+<label>停止后的效果<select id="holdAction"><option value="pause">暂停 / 继续</option><option value="undo">撤回最后一阵</option><option value="clear">清空全部阵</option></select></label>
+<p>保持 0.7 秒，松开后再做才能再次触发。战斗中固定为暂停 / 继续，实验室禁用。</p>
 <label>推理设备<select id="device"><option value="CPU">CPU · 兼容优先</option><option value="GPU">GPU · 尝试加速</option></select></label>
 <label>推理画面宽度<select id="resolution"><option>640</option><option>480</option><option>960</option></select></label>
 <label>右手捏合阈值<select id="pinch"><option value="0.32">标准 0.32</option><option value="0.25">严格 0.25</option><option value="0.4">宽松 0.40</option></select></label>

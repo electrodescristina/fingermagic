@@ -125,3 +125,62 @@ td,th{border:1px solid #56617a;padding:4px 8px}
  #paper h2,#paper h3{break-after:avoid-page;page-break-after:avoid}
  #paper table{break-inside:avoid-page;page-break-inside:avoid}
 }
+
+:root{--bg:#060815;--card:#101326;--border:#29304a;--gold:#e8d6ad}
+body{background:radial-gradient(ellipse at 46% 25%,#151732,transparent 74%),var(--bg)}
+header{background:#0b0e1d}.brand small{letter-spacing:2.6px}
+nav{gap:14px;margin:0}nav button{font-size:15px}
+#workspace{margin-top:20px;gap:18px}
+#stage{aspect-ratio:1.4}
+#board,.panel{border-radius:16px}
+#studio{padding:20px 22px}
+#studio hr{margin:18px 0}
+#studio h2{margin-bottom:14px;font-family:"Noto Serif CJK SC",SimSun,serif;font-weight:600}
+#studio h2 small{margin-left:auto;font:14px Georgia;color:var(--gold)}
+#studio button:not(.chosen){background:#151b30;border-color:#2a324e}
+#studio button:not(.chosen):hover{border-color:#6b7897}
+.elements button{padding:10px 3px 8px}
+.elements button svg{fill:none;width:29px;height:29px}
+#runes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#runes button{flex-direction:column;gap:4px;justify-content:center;text-align:center;padding:10px 0 6px}
+#runes canvas{width:clamp(48px,5vw,76px)}
+#runes svg{display:none}#runes b{font-size:14px}
+#caption{background:linear-gradient(transparent,#030511e6);padding:24px 8px 14px}
+#spell{font-size:20px}#hint{margin-top:3px;font-size:13px}
+.tools button{height:35px;min-width:35px}
+#freeze{color:var(--gold);font-size:15px}
+#freeze.on{background:#f7dfa9;color:#151b30}
+#castProgress{position:absolute;left:0;top:0;height:4px;background:#74ffe4;box-shadow:0 0 15px #74ffe4}
+.slider,.smallrow,.difficulty{margin-top:18px;justify-content:space-between;gap:9px}
+.slider input{min-width:0;width:50%;flex:1;accent-color:var(--accent)}
+.slider output{font-size:17px;color:var(--accent);width:22px;text-align:right}
+.smallrow{margin-top:12px}
+.note{line-height:1.75;padding:12px;font-size:13px}
+#challenge{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:0 20px 7%;text-align:center;z-index:1;background:linear-gradient(transparent 26%,#05041164 47%,#050411f5 80%)}
+#chapter{font:14px Georgia;color:#ebc598;letter-spacing:5px}
+#bossName{margin:3px 0;font:600 clamp(25px,2.4vw,40px) "Noto Serif CJK SC",SimSun,serif;letter-spacing:5px}
+#intro{margin:4px 0 17px;color:#ded7e1}
+#fight{letter-spacing:3px;min-width:180px}
+.tools,.hud{z-index:2}
+.skills>div{display:flex;align-items:center;gap:14px;margin:12px 0}
+.skills b{display:grid;place-items:center;border:1px solid #5d5460;border-radius:50%;color:var(--gold);width:40px;height:40px;font-size:18px;font-weight:400}
+.skills small{display:block}
+#battleNote{min-height:74px}
+#difficulty{padding:6px 12px}
+#stage.fighting .hud{top:10px;left:10px}
+#stage.fighting .tools{top:10px;right:10px}
+#stage.fighting #fps{display:none}
+#stage.fighting #caption{padding:16px 3px 9px}
+#stage.fighting #spell{font-size:17px;letter-spacing:2px}
+.bar{padding:14px 18px}
+@media(max-width:1100px){#studio{padding:15px}nav{gap:4px}.bar{gap:6px;padding:9px}.bar label{font-size:12px}}
+@media(max-width:810px){nav button{font-size:14px;padding:0 9px}.head{gap:4px}
+#stage .hud{left:6px;top:6px}.tools{top:6px;right:6px;gap:4px}
+.tools button{height:27px;min-width:27px;padding:4px}.tools svg{width:14px;height:14px}
+#fps{display:none}#caption,#stage.fighting #caption{padding:6px 4px}
+#spell,#stage.fighting #spell{font-size:14px}#hint{font-size:11px}
+#intro{font-size:11px;margin:0 0 6px}#challenge{padding-bottom:4%}#bossName{font-size:20px}#fight{padding:6px;font-size:12px}
+#chapter{font-size:10px}.status{font-size:11px;padding:4px 7px}
+#board{width:100%}footer{flex-wrap:wrap}.bar .primary{padding:8px}
+}
+
