@@ -1,10 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>五相阵纹 · 手势魔法师</title>
+<title>五相阵纹 03 · 手势魔法师</title>
 <style>/*CSS*/</style></head>
 <body>
 <header><div class="wrap row">
-<div class="brand"><svg width="46" height="46" viewBox="-25 -25 50 50" fill="none" stroke="currentColor" stroke-width="1.4"><circle r="19.5"/><path d="M0 -23L13.5 18.6 -21.9 -7.1 21.9 -7.1 -13.5 18.6Z"/><circle r="4"/></svg><div><b>五相阵纹</b><small>LUNAR ATELIER　 /　 02</small></div></div>
-<nav><button class="on" data-mode="mix">融合绘阵</button><button data-mode="geo">几何工坊</button><button data-mode="book">技能图鉴</button></nav>
+<div class="brand"><svg width="46" height="46" viewBox="-25 -25 50 50" fill="none" stroke="currentColor" stroke-width="1.4"><circle r="19.5"/><path d="M0 -23L13.5 18.6 -21.9 -7.1 21.9 -7.1 -13.5 18.6Z"/><circle r="4"/></svg><div><b>五相阵纹</b><small>LUNAR ATELIER　 /　 03</small></div></div>
+<nav><button class="on" data-mode="mix">融合绘阵</button><button data-mode="practice">试笔训练</button><button data-mode="geo">几何工坊</button><button data-mode="book">技能图鉴</button></nav>
 <button id="how" class="quiet">操作说明</button>
 </div></header>
 <main class="wrap">
@@ -14,11 +14,12 @@
 <video playsinline muted hidden></video>
 <canvas id="view" width="1100" height="810" aria-label="绘制与预览"></canvas>
 <div class="hud"><span id="status"></span><div class="tools"><button id="pause" title="暂停或继续动画">Ⅱ</button><button id="png" title="保存透明底 PNG">PNG ↓</button><button id="svg" title="保存矢量图">SVG ↓</button></div></div>
+<div id="calBox" hidden><span id="calTitle"></span><strong id="calPrompt"></strong><div><i id="calProg"></i></div><small id="calTip"></small></div>
 <div id="sub"><h1 id="title"></h1><p id="desc"></p></div><div id="hold"></div>
 </div>
 <div class="bar row" id="cameraBar">
- <button id="cam">开启摄像头</button><label><input id="handMode" type="checkbox" checked>手势选系</label><label><input id="swap" type="checkbox" checked>左侧绘制</label><label><input id="video" type="checkbox" checked>实景</label>
- <button id="logs" class="quiet">日志 ↓</button>
+ <button id="cam">开启摄像头</button><button id="calibrate">捏合校准</button><label id="selectLabel"><input id="handMode" type="checkbox" checked>手势选系</label><label><input id="swap" type="checkbox" checked>左侧绘制</label><label><input id="video" type="checkbox" checked>实景</label>
+ <label><input id="skeleton" type="checkbox">追踪框</label><button id="logs" class="quiet">日志 ↓</button>
 </div>
 <div class="row" id="geoBar" hidden><button id="again">从一笔展开</button><label>展开<input id="spread" type="range" min="0" max="100" value="100"></label><button id="saveCode" class="quiet">保存搭配 ↓</button></div>
 <p id="readout"></p>
@@ -36,6 +37,23 @@
 <div class="row"><h2>画出符文</h2><small>也可点选试放</small></div>
 <div id="spells"></div>
 <div class="effect"><b id="result"></b><p id="effect"></p></div>
+</aside>
+<aside id="practice" hidden>
+ <div class="row"><h2>试笔记录</h2><button class="quiet" id="report">实验简报 ↓</button><small id="source"></small></div>
+ <div id="guide">
+  <svg viewBox="0 0 48 48" width="56" height="56" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="2.4"><path id="trace"/></svg>
+  <div><small id="round"></small><h2 id="target"></h2></div>
+ </div>
+ <p id="instruction"></p>
+ <div id="stats"><div><b id="count">0</b>已试笔</div><div><b id="correct">0</b>符合目标</div><div><b id="accuracy">—</b>命中率</div></div>
+ <div id="lastTrial"></div>
+ <div class="row actions"><button id="miss">记为漏检</button><button id="retry">撤回上笔</button></div>
+ <hr>
+ <div class="row"><h2>捏合距离</h2><span id="ratio">—</span></div>
+ <div id="meter"><i id="downMark"></i><i id="upMark"></i><span id="needle" hidden></span></div>
+ <div class="row" id="levels"><small id="dLabel"></small><button class="quiet" id="resetFit">恢复默认</button><small id="uLabel"></small></div>
+ <p class="tip" id="howFit">开启摄像头后可校准。漏检需要手动记入，鼠标与摄像头分开统计。</p>
+ <div class="row actions"><button id="scores" class="primary">导出试笔表</button><button id="frames">逐帧数据</button></div>
 </aside>
 <aside id="geo" hidden>
 <div class="row"><h2>几何变换</h2><button class="quiet" id="restore">恢复预设</button></div>
@@ -59,9 +77,12 @@
 <h3>摄像头操作</h3>
 <p>双手各握一拳，相互靠近约半秒开阵。手腕可以交叉，尽量让两拳都完整入镜。分开并张手后才能再次触发。默认画面左侧手画线，右侧手选择元素。保持提示的手势片刻，再用画笔手捏拇指和食指，移动后松开。下一笔前可更换元素。最后再双拳靠拢封阵。</p>
 <p>光为张掌，草比 V，水伸拇指与小指，火只伸食指，地握拳。五种姿势均建议掌心朝镜头。若不稳定，取消「手势选系」后可点击元素或按数字键。保持画笔在镜头中，避免两手遮挡。日志只含操作与识别数据。</p>
+<h3>先试一笔</h3>
+<p>点「捏合校准」，把画笔手放在指定侧，另一只手先放下。按提示先张开，再轻捏，每个动作稳定约一秒。校准只保存在本机当前浏览器，左右侧分别记录。试笔训练页可以恢复默认值。</p>
+<p>试笔训练无需开阵。每次按提示画一笔，识别完成后自动换题。前四项只检查是否为直线，方向和小勾是测试条件。完全没反应时点「记为漏检」，画错目标可撤回。鼠标与摄像头分别计数。试笔表和逐帧数据请在关闭前导出。「实验简报」根据本次记录生成分项统计和混淆矩阵。</p>
 <h3>几何工坊与图鉴</h3>
 <p>切到几何工坊，点「从一笔展开」看各条线怎样生成阵纹。拖动变形滑块会停止自动变形。导出的 PNG、SVG 都只含当前阵纹。图鉴里可以查看并载入单系、双系和三系的同类配方，再撤回一笔试换其他画法。</p>
-<p>这是技能与美术原型。封阵后会显示效果和计时，战斗数值与敌人尚未接入。切换页面会关闭摄像头。</p></dialog>
+<p>这是技能与美术原型。封阵后会显示效果和计时，战斗数值与敌人尚未接入。进入几何工坊或图鉴会关闭摄像头。</p></dialog>
 <dialog id="detail"><form method="dialog"><button class="close">×</button></form><div id="details"></div><button id="load" class="primary">载入此阵</button></dialog>
 <div id="toast" hidden></div>
 <script id="licenses" type="text/plain">/*LICENSE*/</script><script id="assets" type="application/json">/*ASSETS*/</script>

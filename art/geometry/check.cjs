@@ -22,7 +22,9 @@ for(let i=0;i<9;i++)for(const density of [0,1,2])for(const spread of [0,.5,1])fo
 }
 console.log('PASS 75 titles / 1815 sequences / cap, duplicate, seal / 243 geometry configurations');
 const {readShape,elementPose,TwoFists}=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../src/core.js'),'utf8')+'\n'+fs.readFileSync(path.join(__dirname,'input.js'),'utf8')+'\n;({readShape,elementPose,TwoFists})',{performance});
-for(const [i,state] of ['1111','1100','0001','1000','0000'].entries())assert.equal(elementPose({state,thumb:.96}),i);
+for(const [i,state] of ['1111','1100','0001','1000','0000'].entries())assert.equal(elementPose({state,thumb:i===4 ? .53 : .96}),i);
+assert.equal(elementPose({state:'0000',thumb:1.05}),-1,'extended thumb must not select earth');
+assert.equal(elementPose({state:'0001',thumb:.54}),-1,'pinky without thumb must not select water');
 const fist=(x,y=260)=>({state:'0000',pos:{x,y},xy:Array.from({length:21},(_,i)=>({x,y:y+i*5}))});
 const latch=new TwoFists();let events=0;
 for(let i=0;i<80;i++)if(latch.step(fist(195),fist(i<10||i>=35&&i<45?384:275),i*60))events++;
