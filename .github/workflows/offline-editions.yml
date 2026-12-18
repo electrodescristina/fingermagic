@@ -1,0 +1,223 @@
+name: Publish FingerMagic offline editions
+on:
+  push:
+    branches: ['release/offline-editions']
+    paths: ['.github/workflows/offline-editions.yml']
+permissions:
+  contents: write
+concurrency: fingermagic-offline-editions
+jobs:
+  publish:
+    if: github.repository == 'electrodescristina/fingermagic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Build and test pinned commits without credentials
+        shell: python
+        run: |
+          """Build from the pinned FingerMagic revisions. Never include local files outside the allowlist."""
+          from pathlib import Path
+          from hashlib import sha256
+          import base64,gzip,json,os,re,shutil,subprocess,sys,zipfile
+          root=Path.cwd()
+          dest=root/'packages'
+          dest.mkdir(exist_ok=True)
+          specs=[
+            {
+              "key": "sigils",
+              "tag": "art-01",
+              "title": "阵纹工坊 01 · 矢量配色与图案",
+              "desc": "九组阵纹预设，可以更换主纹、外环和阵心，导出自己的图案。附带 SVG 成品和可拆分的部件。",
+              "how": "先点选 A1 到 C3 中的任意预设，再试试更换配色、主纹和外环。这个独立美术工具不使用摄像头。",
+              "file": "FingerMagic-SigilStudio-01.zip",
+              "sha": "f1af5926f920fcc8572e96b331f8da6d40ec240f"
+            },
+            {
+              "key": "geo02",
+              "tag": "art-02",
+              "title": "五相阵纹 02 · 元素融合",
+              "desc": "在五种元素中组合一至三笔，查看 75 种技能和融合阵纹。这是一版可交互的绘阵原型，未加入战斗结算。",
+              "how": "按空格开阵，按 1 到 5 选系，用鼠标画直线、圆或一笔五角星。换另一个元素继续，按空格封阵。",
+              "file": "FingerMagic-Fivefold-02.zip",
+              "sha": "59cfdec345f8175fa50297264489ba08121f7711"
+            },
+            {
+              "key": "geo03",
+              "tag": "art-03",
+              "title": "五相阵纹 03 · 识别与试笔",
+              "desc": "在元素融合的基础上加入捏合校准、六笔训练、断笔恢复与实验简报。喜欢五元素组合的玩家可以先试这一版。",
+              "how": "点「开阵」，按 1 到 5 选元素，用鼠标画一至三笔，再按空格封阵。使用手势时，可以先到「试笔训练」校准捏合。",
+              "file": "FingerMagic-Fivefold-03.zip",
+              "sha": "b57f63ce830b8053bb027a953513fb8cf96b4979"
+            },
+            {
+              "key": "v1.0",
+              "tag": "v1.0.0",
+              "title": "手势魔法师 v1.0 · 星图工坊",
+              "desc": "初版包含火、水、雷三种元素和九种法阵，另有手势分类与轨迹实验。",
+              "how": "点选元素，按住鼠标左键画横线、竖线或圆，松开施法。也可以直接点选阵型预览。",
+              "file": "FingerMagic-v1.0.zip",
+              "sha": "a1c8149931ee6b9d59c715284f72a041c3a17d28"
+            },
+            {
+              "key": "v2.0",
+              "tag": "v2.0.0",
+              "title": "手势魔法师 v2.0 · 蚀月之庭",
+              "desc": "想打首领就选这一版。包含三场首领战、自由织纹和异色法阵共鸣。",
+              "how": "打开「蚀月试炼」，选择难度并点击「进入试炼」。横线穿过核心攻击，竖线破甲，红色预警时画圆弹反。",
+              "file": "FingerMagic-v2.0.zip",
+              "sha": "c6b94a1da17424a3a262af56f8ccd740ce820960"
+            },
+            {
+              "key": "v2.1",
+              "tag": "v2.1.0",
+              "title": "手势魔法师 v2.1 · 连续绘阵",
+              "desc": "主分支版本，专注自由绘阵、实验室和日志。加入捏合校准、断笔恢复、起笔纠错和法阵独立淡出。",
+              "how": "按 1、2、3 选火、水、雷，按住左键画横线、竖线或圆，松开成阵。开启相机后，默认在画面左侧捏合绘制，右侧握拳、张掌或比 V 选系。",
+              "file": "FingerMagic-v2.1.zip",
+              "sha": "7ce9a8cffc777433a341570f2c51bd8989ec4420"
+            }
+          ]
+          repo='electrodescristina/fingermagic'
+          url='https://github.com/'+repo
+          proto='0441fc63cd4e159a48647c2194781ef5686f05ad'
+          extra='FingerMagic-Fivefold-02-prototype.zip'
+          assets=['vision_bundle.cjs','vision_wasm_internal.js','vision_wasm_internal.wasm','hand_landmarker.task']
+          def run(*cmd,**opts):
+              subprocess.run(cmd,check=True,**opts)
+          def prepare(key,sha):
+              folder=root/key
+              if not folder.exists():
+                  run('git','init','-q',folder)
+                  run('git','fetch','-q','--depth=1',url+'.git',sha,cwd=folder)
+                  run('git','checkout','-q','--detach',sha,cwd=folder)
+              if (folder/'.git').exists():
+                  assert subprocess.check_output(['git','rev-parse','HEAD'],cwd=folder,text=True).strip()==sha
+              os.chdir(folder)
+              if key!='sigils':
+                  for name in assets:
+                      if (root/'cache'/name).is_file(): shutil.copyfile(root/'cache'/name,Path('assets')/name)
+                  run(sys.executable,'fetch_assets.py')
+                  (root/'cache').mkdir(exist_ok=True)
+                  for name in assets: shutil.copyfile(Path('assets')/name,root/'cache'/name)
+          def build(key,sha,file,note):
+              prepare(key,sha)
+              if key.startswith('v'):
+                  Path('results').mkdir(exist_ok=True)
+                  run(sys.executable,'build.py')
+                  for test in ['core','continuity']:
+                      if Path('tests/'+test+'.cjs').exists(): run('node','tests/'+test+'.cjs')
+                  page=Path('手势魔法师.html')
+              elif key=='sigils':
+                  run('node','art/sigils/check.cjs')
+                  run('node','art/sigils/build.cjs','dist')
+                  page=Path('dist/SigilStudio.html')
+              else:
+                  run(sys.executable,'art/geometry/build.py','dist')
+                  for test in ['check','regression','stress']:
+                      if Path('art/geometry/'+test+'.cjs').exists():run('node','art/geometry/'+test+'.cjs')
+                  page=Path('dist/Fivefold.html')
+              html=page.read_text(encoding='utf-8')
+              assert not re.search(r'/\*(APP|ASSETS|STYLE|LIBRARY|CSS|JS|LICENSE)\*/',html)
+              assert not re.search(r'<script[^>]+src=',html,re.I)
+              scripts=re.findall(r'<script>(.*?)</script>',html,re.S)
+              assert scripts
+              for js in scripts:run('node','--check','-',input=js.encode())
+              if key!='sigils':
+                  a=json.loads(re.search(r'<script [^>]*id="assets"[^>]*>(.*?)</script>',html,re.S).group(1))
+                  for k,name in zip(['lib','loader','wasm','model'],assets):
+                      assert gzip.decompress(base64.b64decode(a[k]))==(Path('assets')/name).read_bytes()
+                  run('node','-e',"new WebAssembly.Module(require('fs').readFileSync('assets/vision_wasm_internal.wasm'))")
+              parts={'index.html':html.encode(),'使用说明.txt':(note+'\n\n'+url+'/tree/'+sha+'\n').encode('utf-8-sig')}
+              if key=='sigils':
+                  for f in sorted(Path('dist').rglob('*')):
+                      if f.suffix in ('.svg','.json'):parts[f.relative_to('dist').as_posix()]=f.read_bytes()
+                  assert len(list(Path('dist/SVG').glob('*.svg')))==9
+              else:
+                  for f in ['LICENSE.txt','来源与版本.txt']: parts['MediaPipe/'+f]=(Path('assets')/f).read_bytes()
+              package=dest/file
+              with zipfile.ZipFile(package,'w') as z:
+                  for n,content in parts.items():
+                      info=zipfile.ZipInfo(n,(2026,12,18,0,0,0))
+                      info.external_attr=0o100644<<16
+                      z.writestr(info,content,compress_type=zipfile.ZIP_DEFLATED)
+              with zipfile.ZipFile(package) as z:
+                  assert z.testzip() is None and z.read('index.html')==html.encode()
+              os.chdir(root)
+              print('BUILT',file,package.stat().st_size,sha256(package.read_bytes()).hexdigest(),flush=True)
+              return sha256(package.read_bytes()).hexdigest()
+          def main():
+              for spec in specs:
+                  key,sha,file=spec['key'],spec['sha'],spec['file']
+                  tip='完整解压后，用新版 Edge 或 Chrome 打开 index.html。无需联网，也无需安装 Python。'
+                  privacy='' if key=='sigils' else '\n\n可先用鼠标试玩。摄像头是可选项，手势识别在本机完成。'
+                  lines=[spec['title'],spec['desc'],tip,spec['how']+privacy]
+                  note='\n\n'.join(lines)
+                  digest=build(key,sha,file,note)
+                  body='**[下载 '+file+']('+url+'/releases/download/'+spec['tag']+'/'+file+')**\n\n'+spec['desc']+'\n\n'+tip+'\n\n'+spec['how']+privacy
+                  if key=='v2.1':
+                      body+='\n\n想挑战首领请下载 [v2.0 蚀月之庭](../../releases/tag/v2.0.0)，想尝试五元素融合请看 [五相阵纹 03](../../releases/tag/art-03)。'
+                      body=body.replace('../../releases/',url+'/releases/')
+                  checks=[digest+'  '+file]
+                  if key=='geo02':
+                      d=build('geo01',proto,extra,'五相阵纹 02 · 早期原型\n\n'+tip+'\n\n'+spec['how']+privacy)
+                      body+='\n\n另附 [02 早期原型]('+url+'/tree/'+proto+') 对照包 '+extra+'。普通试玩请选择上方的完整版。'
+                      checks.append(d+'  '+extra)
+                  body+='\n\n下方的 Source code 是源码。试玩请使用上面的下载链接。\n\n<details><summary>SHA-256 校验值</summary>\n\n~~~text\n'+'\n'.join(checks)+'\n~~~\n\n</details>\n'
+                  (dest/(spec['tag']+'.md')).write_text(body,encoding='utf-8')
+              (dest/'releases.json').write_text(json.dumps(specs,ensure_ascii=False,indent=2),encoding='utf-8')
+          if __name__=='__main__': main()
+      - name: Publish and verify exact release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          """Publish just the pinned releases. Never replace existing assets or tags."""
+          from pathlib import Path
+          from hashlib import sha256
+          import json,subprocess,sys
+          dest=Path("packages")
+          repo="electrodescristina/fingermagic"
+          def api(endpoint):
+              return json.loads(subprocess.check_output(["gh","api","repos/"+repo+"/"+endpoint]))
+          def check(r,item,files):
+              assert not r['draft'] and r['prerelease']==item['tag'].startswith('art-'),r['tag_name']
+              assert api('git/ref/tags/'+item['tag'])['object']['sha']==item['sha'],item['tag']
+              assets={a['name']:a for a in r['assets']}
+              for f in files:
+                  a=assets[f.name]
+                  assert a['state']=='uploaded' and a['size']==f.stat().st_size
+                  if a.get('digest'): assert a['digest']=='sha256:'+sha256(f.read_bytes()).hexdigest()
+              print("Verified",r['html_url'],flush=True)
+          def main():
+              items=json.loads((dest/'releases.json').read_text(encoding='utf-8'))
+              assert [i['tag'] for i in items]==['art-01','art-02','art-03','v1.0.0','v2.0.0','v2.1.0']
+              tasks=[]
+              for item in items:
+                  tag=item['tag']
+                  files=[dest/item['file']]
+                  if tag=='art-02': files.append(dest/'FingerMagic-Fivefold-02-prototype.zip')
+                  notes=dest/(tag+'.md')
+                  note=notes.read_text(encoding='utf-8')
+                  for f in files:
+                      assert f.is_file() and sha256(f.read_bytes()).hexdigest()+'  '+f.name in note
+                  tasks.append((item,files,notes))
+              if '--check-only' in sys.argv:
+                  print('Ready:',len(tasks),'releases,',sum(len(t[1]) for t in tasks),'assets')
+                  return
+              existing={r['tag_name']:r for r in api('releases?per_page=100')}
+              refs={r['ref'][10:]:r['object']['sha'] for r in api('git/matching-refs/tags/')}
+              for item,files,notes in tasks:
+                  tag=item['tag']
+                  if tag in refs: assert refs[tag]==item['sha'],'Tag already exists for another revision: '+tag
+                  if tag in existing: check(existing[tag],item,files)
+              for item,files,notes in tasks:
+                  tag=item['tag']
+                  if tag in existing: continue
+                  args=['gh','release','create',tag,'--repo',repo,'--target',item['sha'],'--title',item['title'],'--notes-file',str(notes)]
+                  if tag.startswith('art-'): args+=['--prerelease']
+                  args+=['--latest' if tag=='v2.1.0' else '--latest=false']
+                  subprocess.run(args+[str(f) for f in files],check=True)
+                  check(api("releases/tags/"+tag),item,files)
+              assert api('releases/latest')['tag_name']=='v2.1.0'
+          if __name__=='__main__': main()
