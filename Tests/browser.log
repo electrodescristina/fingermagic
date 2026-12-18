@@ -1,0 +1,7 @@
+PASS offline file and bundled MediaPipe inference on a blank frame
+PASS gallery, controls, horizontal drawing, undo, immersive mode, snapshot
+PASS synthetic dual-hand stream, mirrored assignment and three elements
+PASS element lock on stroke, forced lock, unlock, role swap, release as vertical lightning
+PASS five-step synthetic calibration and camera shutdown
+PASS single-hand fire selection, brief opening, pinch and release
+PASS three chapters, retry, final score 1270/1300, 10 discoveries, demo, camera denial recovery

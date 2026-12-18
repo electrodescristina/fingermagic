@@ -1,71 +1,15 @@
-# 手势魔法师 · v2.1 连续绘阵
+# 星咏之庭 · Astra 05
 
-双手视觉跟踪、空中画线和程序化几何法阵。v2.1 只保留自由绘阵、实验室和日志。战斗版本保存在 v2.0 分支。
+[单文件试玩](https://github.com/electrodescristina/fingermagic/releases/download/astra-05/Astra-05.html) · [完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-05/FingerMagic-Astra-05.zip)
 
-## 启动
+下载 HTML，用新版 Edge 或 Chrome 打开，点「开启手势」。镜像左边画笔，右边选系。握拳选火、张掌选水、比 V 选雷。先分开画笔手的拇指和食指，再捏合移动，松开成阵。也可用鼠标或触屏。
 
-下载离线试玩包并完整解压，双击 index.html，用新版 Edge 或 Chrome 打开。无需联网或安装 Python。摄像头只在授权后开启，画面和计算都在本地。相机权限受限时可以用鼠标练习。
+源码构建需要 Python 3.9+。在根目录运行以下命令。第一步联网下载并校验 MediaPipe，构建后游戏可断网运行。Release 提供的完整离线包已包含依赖。
 
-从仓库源码构建需 Python 3.9+。首次运行 fetch_assets.py 将下载并校验固定版本的 MediaPipe 依赖，离线包的 Source 已包含依赖。最后一条命令可选，仅监听本机。
-
-~~~text
-python fetch_assets.py
-python build.py
-python serve.py
+~~~sh
+python Source/fetch_assets.py
+python Source/build.py
+node Tests/check.cjs
 ~~~
 
-## 手势
-
-- 开始时双手分居镜像画面两侧，默认左侧画，右侧握拳选火、张掌选水、比 V 选雷。取消「画面左侧绘制」可反转分工。单手时也先在指定侧入镜，识别后可移到中间。「骨架」会标注画笔手和选系手。想单手练习，在开启相机后勾选「固定元素」，点选元素或按 1 / 2 / 3。
-- 如果捏合不稳定，点「校准捏合」。用画笔手按提示分开拇指和食指 3 秒，再捏合 3 秒。程序取两段稳定期的分位数估算起笔阈值。样本不足或两种姿势差别太小时保留原值。校准在本页有效，换手会复位。
-- 先张开，待元素亮起再捏合移动。起笔后元素锁定。画完原地分开两指并稍停，等成阵后可立刻再捏合。鼠标或触屏直接拖画。画横、竖、圆可生成日轮、星芒、月华。绘制中只显示笔迹。勾选「自由织纹」后，未归入三类的有效轨迹可生成镜像图案。
-- 阵心与直径取自有效笔迹外接框的中心和长边。默认每个阵存在 8 秒，最后 2 秒渐隐。新阵时长可调，最多同时保留 12 个阵。Z 撤回，回转箭头清空。空格或空闲画笔手比 V 保持 0.7 秒暂停，再做一次继续。设置中可改为撤回、清空、只伸食指或关闭手势。
-
-## 这版如何处理断笔
-
-| 位置 | 行为 |
-| --- | --- |
-| src/vision.js | 在独立线程用 MediaPipe 提取双手关键点。相机画面经镜像后推理 |
-| src/core.js · Tracker | 相机按镜像画面的位置分配初始角色，再按掌心距离维持身份。模型自带的手别只供诊断。离线标准跟踪测试未指定画面分工，仍评测模型手别与距离关联 |
-| src/core.js · Casting | 选系在最近 5 帧内获 3 票后确认。捏合至少 2 帧且超过约 30 毫秒起笔。张开阈值高于起笔阈值 0.21，至少 3 帧且持续 145 毫秒收笔。确认期间不记入指尖张开动作。短暂丢失后可在 500 毫秒内就近重连，位置跳变太大时取消。丢失超过半秒时尝试用已采集的笔迹收笔，要求至少 6 个点且三分类有效。自动收笔后需要先张开两指，不会补画丢失的部分。单笔上限 12 秒 |
-| src/core.js · recognize | 收笔后统一分类。对非闭合、直线度受损的轨迹，一般最多尝试忽略约 31% 的起始弧长，窄回勾最多约 36%。只接受空间范围小的起勾和足够长、足够直且方向明确的后段。闭环仍用圆拟合与累计转角判定 |
-| src/app.js 与 src/art.js | 相机、校准、绘制、计时、共鸣和音效。暂停时冻结法阵，空闲时才识别停止手势 |
-| src/lab.js | 实验记录、统计打印和运行日志。实验室禁用单手固定、自由织纹和停止手势。v2.1 试次与旧版分开保存 |
-
-## 定位问题
-
-在运行日志页导出 tracks.csv 及 events.json。CSV 的 role 表示内部角色，Left 为选系手，Right 为画笔手，绘制手的起始侧见 pen，swap 为真表示从画面左侧开始。modelSide 是模型原始手别。pinch 是两指距离除以掌尺度，threshold 是起笔阈值，pendingMs 是等待收笔时间。lost、recovered、lock 和 points 分别表示暂时丢失、该笔恢复次数、锁定元素和点数。tipX、tipY 是推理画面像素坐标。事件里 recover 代表续笔，finish 包含原始点列和几何特征，f.trim 表示略过的起始弧长占比，endReason 为 lost 表示丢失后收笔，为 release 表示正常张开收笔。cancel 给出中断原因。逐帧数据及事件需关页前导出。
-
-不要把录屏、个人数据或令牌提交到仓库。实景下导出的画布可能包含人物。
-
-## 验证
-
-先构建 HTML，再在项目根目录运行。需要 Node.js 18+、Python Playwright 和 Chromium。可设置 CHROME 指向本机浏览器。model.py 首次运行会下载六张公开照片到 tests/cache，供后续测试使用。
-
-~~~text
-mkdir results
-node tests/core.cjs
-node tests/continuity.cjs
-python -m pip install playwright
-python -m playwright install chromium
-python tests/v2.py
-python tests/model.py
-python tests/hold.py
-python tests/browser.py
-~~~
-
-浏览器脚本默认测试画面右侧绘制。设置环境变量 PEN_LEFT=1 后再次运行 tests/browser.py，可验证镜像画面左侧绘制。
-
-带勾用例覆盖横竖、正反、5 档半径、4 种弧长和 3 档起勾采样密度。短暂分指用例覆盖 12 至 60 FPS，在画线中插入 1 至 4 帧的高捏合比，仅选首末异常采样间隔短于 145 毫秒的组合。成功要求只完成一笔，识别为横线且保留超过 180 像素的宽度。可将旧版 src/core.js 另存为 results/previous.cjs 并运行 node tests/continuity.cjs results/previous.cjs 对比。
-
-| 可复现的合成测试 | v2.0 | v2.1 |
-| --- | --- | --- |
-| 起勾后接长直线 | 132 / 240 | 240 / 240 |
-| 短暂分指后保留完整一笔 | 7 / 24 | 24 / 24 |
-| 横、竖、圆与未知类混合 | 705 / 720 | 705 / 720 |
-
-上述数字只反映确定性模拟轨迹。静态照片、合成移动序列和浏览器模拟相机用于功能回归。真人手势准确率、遮挡表现、反应时间和帧率需要另外实测。较大弧线、长时间遮挡、低帧率和两手交叉仍可能导致拒识或中断。
-
-## 历史
-
-v1.0 为单人课设初版。v2.0 加入多阵、共鸣与战斗。v2.1 暂停游戏开发，聚焦捏合、连续性、起笔纠错和独立淡出。不同版本的运行测试请使用各自的源码与构建产物。
+使用说明见《先读我.txt》，算法和测试见 Source 与 Tests。模型和运行库许可见 Source/assets。

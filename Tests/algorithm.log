@@ -1,0 +1,6 @@
+PASS three poses and an unknown across 36 in-plane rotations, with coordinate noise
+PASS reversed detection order, vote, brief disappearance, mirrored swap, single mode and duplicate rejection
+Synthetic still-point RMS, 1280x720, 30 Hz, 750 samples: 4.569 px -> 1.567 px, reduction 65.7%
+PASS 720 noisy horizontal / vertical / circular paths at 12, 20, 30 and 60 Hz, free path and too-short rejection
+PASS missing frames, locked element, pinch hysteresis, automatic cast on release / long loss
+PASS mid-pinch reacquisition, no auto-cast from stationary pinch or fist
