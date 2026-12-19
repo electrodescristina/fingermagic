@@ -195,3 +195,15 @@ input{accent-color:#edc584}input[type=checkbox]{width:20px;height:20px}#content 
  #ways:not([hidden]){animation:revealWays 1.75s both}
  @keyframes revealWays{0%,21%{opacity:0}100%{opacity:1}}
 }
+
+#video{display:none!important}
+#sound[data-audio="waiting"]{position:relative;border-color:#efd192ac;color:#ffe5b4}
+#sound[data-audio="waiting"]::after{
+ content:'轻触播放音乐';position:absolute;top:calc(100% + 6px);right:50%;transform:translateX(50%);width:max-content;
+ font:13px/1.75 var(--book);letter-spacing:1px;color:#ffe7bd;
+ background:#102341d9;border:1px solid #ffdc922e;border-radius:18px;
+ padding:2px 12px;animation:musicInvite .35s .25s both
+}
+@keyframes musicInvite{from{opacity:0}to{opacity:1}}
+
+@media(max-width:720px) and (orientation:portrait){#sound[data-audio="waiting"]::after{top:105px;right:50%;transform:translateX(50%)}}

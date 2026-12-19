@@ -148,7 +148,7 @@ function unfolding(canvas,r){
 function reveal(){
  const r=lastImprint||{e:1,form:2,raw:pathPreset(2,200,0,0),custom:null};
  const name=S.names[r.e][r.form],col=S.colors[r.e][2];
- if(lastImprint){wisp.inspected=true;saveWisp()}
+ if(lastImprint){wisp.inspected=true}
  popup(`<div id="observatory" style="--gem:${col}"><h1>一笔成阵</h1>
  <div class="reading"><span>${lastImprint?'你的上一笔':'水系示例'}　·　<strong>${name}</strong></span><span>${E[r.e]}系　${FORM[r.form]}</span></div>
  <div class="explode"><canvas id="diagram" width="940" height="510" aria-label="从笔迹到完整阵纹的逐点变换"></canvas>

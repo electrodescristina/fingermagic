@@ -1,5 +1,6 @@
 const panel=$('panel');
 function popup(html){
+ pendingPen=null;
  studio=null;fit=null;paused=true;manual=null;resetInput();
  $('toast').hidden=true;
  $('panel').classList.remove('explaining');
@@ -9,7 +10,9 @@ function popup(html){
 }
 function dismiss(){
  studio=null;fit=null;panel.close();$('panel').classList.remove('explaining');paused=false;resetInput();
- lastAnimation=performance.now();previousClock=null;hint()
+ lastAnimation=performance.now();previousClock=null;
+ if(cam.live&&rite.step==='opening'&&canTeach())beginRite();
+ hint()
 }
 panel.oncancel=ev=>{ev.preventDefault();dismiss()};
 panel.onclick=ev=>{if(ev.target===panel)dismiss()};
@@ -30,7 +33,7 @@ function displayHelp(){
  <div class="btns"><button id="toOptions">手势设置</button><button id="watch">看演示</button><button class="major" id="practice">开始试炼</button></div>`);
   const sync=()=>{
   $('learn').setAttribute('aria-checked',String(wisp.enabled));
-  setText('learnDesc',wisp.enabled?'开场的手会指向摄像头。跟着星光学会第一笔，也能随时跳过。完成后可以直接选试炼，或保持比耶手势继续探索。':'手势引导已关闭。重新体验只重置提示，不影响画布、图鉴和校准。');
+  setText('learnDesc',wisp.enabled?'每次打开都会出现引导。跟着星光学会第一笔，也能随时跳过。完成后可以直接选试炼，或保持比耶手势继续探索。':'本次引导已关闭，下次打开会恢复。重新体验只重置提示，不影响画布、图鉴和校准。');
  };
  sync();
  $('learn').onclick=()=>{setWisps(!wisp.enabled);if(wisp.enabled)reprise();sync()};
@@ -49,7 +52,7 @@ function options(){
  ${config.single?'<p>手势保持约半秒。握拳选火后，伸出食指和拇指，分开再捏合。也可点左侧徽记锁定元素。</p>':toggle('swap','交换双手，让右边画、左边选')}
  ${toggle('flipCancel','右手翻到手背，取消当前选系和笔迹')}
  ${toggle('show','显示镜像小窗')}
- ${toggle('real','在真实镜头画面上施法')}
+ ${toggle('real','实景背景（仅本次摄像头开启期间）')}
  <label class="option">自由绘阵保留时间<select id="life">${[6,9,15,30].map(v=>'<option value="'+v+'" '+(v===config.ink?'selected':'')+'>'+v+' 秒</option>').join('')}</select></label>
  <h2>个人校准</h2>
  <p>${config.custom?'当前使用你的手型数据。':'当前使用通用手型。'}选系困难或捏合误触时，可录入三种手势和两指间距。</p>
@@ -170,7 +173,7 @@ $('snapshot').onclick=snapshot;
 // Some browsers defer Web Audio until an input event. An ordinary first interaction
 // can start the score. A deliberate mute always wins.
 function unlockScore(ev){
- if(!sound.on||sound.ctx?.state==='running'||ev.target?.closest?.('#sound')||ev.key?.toLowerCase()==='m')return;
+ if(!sound.on||playing()||ev.target?.closest?.('#sound')||ev.key?.toLowerCase()==='m')return;
  wake()
 }
 for(const name of ['pointerdown','touchend','keydown','click']){
@@ -192,8 +195,9 @@ window.addEventListener('keydown',ev=>{
 });
 window.addEventListener('resize',()=>{layout();if(ready)render()});
 document.addEventListener('visibilitychange',()=>{
- previousClock=null;lastAnimation=performance.now();manual=null;resetInput();
- if(document.hidden){if(sound.ready)sound.ctx.suspend().catch(()=>{})}else if(ready&&sound.on)wake()
+ previousClock=null;lastAnimation=performance.now();manual=null;pendingPen=null;resetInput();
+ if(document.hidden){if(sound.ready)sound.ctx.suspend().catch(()=>{});syncSound()}else if(ready&&sound.on)wake()
 });
+window.addEventListener('pageshow',()=>{if(ready)wake()});
 window.addEventListener('pagehide',stopCamera);
-Promise.all([document.fonts.load('44px AstraBrush','魔法师').catch(()=>{}),S.preload(),$('sky').decode().catch(()=>{})]).then(startScene);
+const sceneLoaded=Promise.all([document.fonts.load('44px AstraBrush','魔法师').catch(()=>{}),S.preload(),$('sky').decode().catch(()=>{})]).then(startScene);

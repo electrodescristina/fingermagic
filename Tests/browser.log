@@ -13,5 +13,5 @@ PASS single-hand fire selection, brief opening, pinch and release
 PASS cancellation in trials, swapped roles, single right hand, held pinch and opt-out
 PASS camera denied, pointer draw, Escape, chapter jump, scrub, replay, help link
 PASS 3 elements x 4 patterns with 6 distinct frames per transformation
-PASS completion saved and mouse takeover during the opening invitation
+PASS next visit restores the invitation after completion, mouse drag takes over
 PASS three chapters, retry, final score 1270/1300, 10 discoveries, demo, camera denial recovery

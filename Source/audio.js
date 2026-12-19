@@ -17,7 +17,9 @@ class Chimes{
       this.started=true;
       dest.gain.cancelScheduledValues(c.currentTime);
       dest.gain.setValueAtTime(0,c.currentTime);
-      dest.gain.linearRampToValueAtTime(.52,c.currentTime+2.15);
+      dest.gain.linearRampToValueAtTime(.52,c.currentTime+.65);
+      this.note(523.25,c.currentTime,.12,2.15,.08);
+      this.note(783.99,c.currentTime+.21,.065,2.38,.12);
       this.ambient();
       this.id=setInterval(()=>{if(!document.hidden&&this.on&&c.state==='running')this.ambient()},7600)
      }

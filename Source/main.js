@@ -3,12 +3,12 @@ const sound=new Chimes(),events=[],seen=new Set();
 const prefs={flipCancel:true,sensitivity:50,smoothing:50,swap:false,single:false,real:false,low:.36,high:.56,custom:null,ink:9,fixed:false,quiet:false,show:true};
 let config={...prefs};
 try{
- const v=JSON.parse(localStorage.getItem('astra.8.settings')||localStorage.getItem('astra.7.settings')||localStorage.getItem('astra.6.settings')||localStorage.getItem('astra.5.settings')||'{}');Object.assign(config,v,{fixed:false,quiet:false});
+ const v=JSON.parse(localStorage.getItem('astra.8.settings')||localStorage.getItem('astra.7.settings')||localStorage.getItem('astra.6.settings')||localStorage.getItem('astra.5.settings')||'{}');Object.assign(config,v,{fixed:false,quiet:false,real:false});
  for(const x of JSON.parse(localStorage.getItem('astra.8.found')||localStorage.getItem('astra.7.found')||localStorage.getItem('astra.6.found')||localStorage.getItem('astra.5.found')||'[]'))seen.add(x);
 }catch{}
 sound.on=true;
 function storeConfig(){
- try{localStorage.setItem('astra.8.settings',JSON.stringify({...config,quiet:false}));localStorage.setItem('astra.8.found',JSON.stringify([...seen]))}catch{}
+ try{localStorage.setItem('astra.8.settings',JSON.stringify({...config,quiet:false,real:false}));localStorage.setItem('astra.8.found',JSON.stringify([...seen]))}catch{}
 }
 const log=(event,values={})=>{events.push({t:+time.toFixed(3),event,...values});if(events.length>1200)events.shift()};
 function setText(id,t){if($(id).textContent!==t)$(id).textContent=t}
@@ -28,25 +28,37 @@ const rounds=[
  [[2,2],[1,0],[0,1],[0,2],[1,2],[2,2]]
 ];
 let best=0;try{best=Number(localStorage.getItem('astra.8.best')||localStorage.getItem('astra.7.best')||localStorage.getItem('astra.6.best')||localStorage.getItem('astra.5.best'))||0}catch{}
+// Playback preference and the browser's audio clock are independent.
+function playing(){
+ return !!(sound.on&&sound.started&&sound.ctx?.state==='running'&&!document.hidden)
+}
 function syncSound(){
- const active=sound.on,button=$('sound');
- const waiting=active&&sound.ctx?.state!=='running';
- button.innerHTML=svg(active?'soundI':'muteI');
+ const active=playing(),button=$('sound'),waiting=sound.on&&!active;
+ const next=active?'playing':waiting?'waiting':'muted';
+ if(button.dataset.audio===next)return;
+ button.dataset.audio=next;
+ button.innerHTML=svg(active?'soundI':waiting?'playI':'muteI');
  button.classList.toggle('active',active);
  button.setAttribute('aria-pressed',String(active));
- button.title=waiting?'声音已开启，轻触画面开始播放（M 静音）':active?'静音（M）':'开启音效（M）';
+ button.title=waiting?'轻触播放音乐，点击画面也可开启':active?'静音（M）':'开启音效（M）';
  button.setAttribute('aria-label',button.title);
 }
 function wake(){
  if(!sound.on||document.hidden)return;
  if(!sound.ready)sound.init();
- if(sound.ctx&&['interrupted','suspended'].includes(sound.ctx.state))sound.ctx.resume().catch(()=>{});
+ const c=sound.ctx;
+ if(c?.state==='running'&&!sound.started)sound.onReady?.();
+ else if(c&&['interrupted','suspended'].includes(c.state)&&
+   (!navigator.userActivation||navigator.userActivation.hasBeenActive||sound.started)){
+  c.resume().then(()=>sound.onReady?.(),syncSound)
+ }
  syncSound()
 }
 function switchSound(){
- const on=sound.on;
- sound.mute(on);config.quiet=on;syncSound();
- if(!on){wake();sound.select(school)}
+ if(sound.on&&!playing()){wake();return}
+ const mute=playing();
+ sound.mute(mute);config.quiet=mute;syncSound();
+ if(!mute){wake();sound.select(school)}
 }
 function chainReset(){sequence=[];updateChain()}
 function updateChain(){
@@ -286,7 +298,7 @@ function startDemo(auto=false){
  if(demoMode){endDemo();return}
  if(run)setMode(false);
  $('toast').hidden=true;clearStage(true);demoMode=true;hideWhisper();demoStart=time;demoIndex=0;guide=null;
- $('demo').textContent=auto?'跳过演示':'结束演示';caption('星轨序曲');showHint('自动演示中　·　点击画布即可接手');
+ $('demo').textContent=auto?'跳过演示':'结束演示';caption('星轨序曲');showHint('自动演示中　·　拖动画布即可接手');
  if(auto){
   const q=intro(1,2);q.intro=false;q.radius=1;q.life=time-q.born+2.11;q.preface=true;effects.push(q);
   if(wisp.enabled&&!wisp.taught)enterRite('invite');
@@ -332,26 +344,37 @@ function tick(stamp){
  render();paintRite()
 }
 function xy(ev){const r=arena.getBoundingClientRect();return {x:ev.clientX-r.left,y:ev.clientY-r.top,time}}
-arena.onpointerdown=ev=>{
- if(ev.button!==0||!ev.isPrimary||!ready||run?.pending)return;
- wake();if(demoMode)endDemo();
+// A tap is enough to start audio. Hand over to the pen only on a real drag.
+let pendingPen=null;
+function takePen(id,first){
+ if(demoMode)endDemo();
  if(rite.step==='invite'||rite.step==='opening'||riteTeaching())leaveRite();
  if(cleared){toast('先点一个元素，或用手势重新选系');return}
- pen.reset();arena.setPointerCapture(ev.pointerId);
- manual={p:[xy(ev)],e:school,id:ev.pointerId};begin(school)
+ pen.reset();manual={p:[first],e:school,id};begin(school)
+}
+arena.onpointerdown=ev=>{
+ if(ev.button!==0||!ev.isPrimary||!ready||run?.pending)return;
+ wake();arena.setPointerCapture(ev.pointerId);
+ pendingPen=null;
+ if(demoMode||rite.step)pendingPen={id:ev.pointerId,first:xy(ev)};
+ else takePen(ev.pointerId,xy(ev))
 };
 arena.onpointermove=ev=>{
  if(!ev.isPrimary)return;hover=xy(ev);
+ if(pendingPen&&pendingPen.id===ev.pointerId&&I.len(pendingPen.first,hover)>7){
+  const {id,first}=pendingPen;pendingPen=null;takePen(id,first)
+ }
  if(manual&&manual.id===ev.pointerId){
   if(I.len(manual.p.at(-1),hover)>1.15)manual.p.push(hover);
   if(manual.p.length>900)manual.p=manual.p.filter((_,i)=>i%2===0);
  }
 };
 arena.onpointerup=ev=>{
+ if(pendingPen?.id===ev.pointerId)pendingPen=null;
  if(!manual||ev.pointerId!==manual.id)return;
  const m=manual;manual=null;m.p.push(xy(ev));complete(stylusSmooth(m.p),m.e,ev.pointerType);
 };
-arena.onpointercancel=()=>{manual=null};arena.onpointerleave=()=>{hover=null};
+arena.onpointercancel=()=>{manual=null;pendingPen=null};arena.onpointerleave=()=>{hover=null};
 function setImmersive(v){
  if(v)leaveRite();viewMode=v;$('stage').classList.toggle('immersive',v);$('restore').hidden=!v;
 }

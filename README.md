@@ -2,7 +2,7 @@
 
 [下载 Astra 08](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/Astra-08.html) · [完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/FingerMagic-Astra-08.zip) · [所有版本](https://github.com/electrodescristina/fingermagic/releases)
 
-用 Edge 或 Chrome 打开下载好的 HTML。点「开启摄像头」，抬右手握拳唤醒火系，再用左手捏住两指绘制自己的魔法阵。也可以直接用鼠标或触屏画。声音默认开启，若浏览器要求交互，轻触页面即可开始。按 M 切换静音。
+用 Edge 或 Chrome 打开下载好的 HTML。点「开启摄像头」，抬右手握拳唤醒火系，再用左手捏住两指绘制自己的魔法阵。也可以直接用鼠标或触屏画。每次进入都显示引导。摄像头默认只在小窗预览，实景背景需要单独开启。浏览器允许时自动播放音乐，看到播放提示时点一下画面或开启摄像头即可。按 M 切换静音。
 
 ## 从源码构建
 

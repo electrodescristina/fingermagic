@@ -1,19 +1,11 @@
 // The guide observes the game. No lesson state intercepts a selection, a stroke or a score.
 let lastImprint=null;
-const wispKey='astra.8.guidance';
+// Each page load starts its own ceremony. Skipping never hides it on the next visit.
 const newGuide=enabled=>({enabled,taught:false,draws:0,moved:false,touched:false,switched:false,types:[],inspected:false,
  origin:time,chosenAt:-100,castAt:-100,cameraAt:time,base:null,issue:'',penHint:false});
 let wisp=newGuide(true);
-try{
- const v=JSON.parse(localStorage.getItem(wispKey)||'null');
- if(v)Object.assign(wisp,{enabled:!!v.enabled,taught:!!v.taught,draws:v.draws||0,types:v.types||[],inspected:!!v.inspected,switched:!!v.switched});
-}catch{}
-function saveWisp(){
- const {enabled,taught,draws,types,inspected,switched}=wisp;
- try{localStorage.setItem(wispKey,JSON.stringify({enabled,taught,draws,types,inspected,switched}))}catch{}
-}
 function setWisps(v){
- leaveRite();rite.pending=false;wisp=newGuide(v);saveWisp();hideWhisper();if(!run&&!demoMode){scoreUntil=0;hint()}
+ leaveRite();rite.pending=false;wisp=newGuide(v);hideWhisper();if(!run&&!demoMode){scoreUntil=0;hint()}
 }
 function hideWhisper(){
  $('whisper').hidden=true;$('hint').hidden=false;$('signStrip').hidden=true;
@@ -21,12 +13,12 @@ function hideWhisper(){
 }
 function noticeSchool(e,by){
  if(!wisp.enabled||demoMode||run)return;
- wisp.chosenAt=time;wisp.switched=true;wisp.issue='';saveWisp()
+ wisp.chosenAt=time;wisp.switched=true;wisp.issue=''
 }
 function noticeCast(e,form){
  if(!wisp.enabled)return;
  wisp.draws++;wisp.castAt=time;wisp.form=form;wisp.issue='';wisp.touched=true;
- if(!wisp.types.includes(form))wisp.types.push(form);saveWisp();whisper()
+ if(!wisp.types.includes(form))wisp.types.push(form);whisper()
 }
 function guideInkStart(){
  wisp.issue='';wisp.touched=true;wisp.inkAt=time;whisper()

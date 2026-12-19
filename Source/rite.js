@@ -40,7 +40,7 @@ function leaveRite(){
  if(!rite.step)return;
  enterRite('');vote.reset();hint()
 }
-function markLearned(){wisp.taught=true;saveWisp()}
+function markLearned(){wisp.taught=true}
 function skipRite(){markLearned();leaveRite()}
 function beginRite(){
  if(!canTeach())return;
@@ -287,11 +287,11 @@ function paintRite(){
  if(!k){drift(c);return}
  const [title,sub,code,col]=wordsForRite(),age=elapsedRite(),mob=W<=720&&H>W,short=H<590&&!mob;
  const intro=k==='invite',last=k==='welcome',tracing=k==='trace',elements=k==='elements';
- const small=short||mob,compact=motion?1:clamp((age-4.3)/2.58);
+ const small=short||mob,compact=motion?(age<4.3?0:1):clamp((age-4.3)/2.58);
  const slide=intro?compact*compact*(3-2*compact):0;
  const t=motion?0:time;
  const wait=intro?0:last?.72:tracing?.07:r.following?.69:.24;
- const alpha=motion?1:softRise((age-wait)/(intro?2.14:tracing?1.25:1.65));
+ const alpha=motion?1:intro?.45+.55*softRise(age/2.14):softRise((age-wait)/(tracing?1.25:1.65));
  const breath=sin(t*1.3)*2.5;
  const room=mob?W*.92:short?W*.49:W*.55;
  const titleSize=Math.floor(Math.min(room/(title.length*1.095),last?(small?26:41):tracing?small?22:34:mob?36:short?29:clamp(unit*.072,39,77)));

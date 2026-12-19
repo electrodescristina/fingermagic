@@ -122,10 +122,11 @@ function processHands(raw,t){
 }
 function stopCamera(){
  if(rite.step&&rite.step!=='invite')leaveRite();
- needsOpen=false;cam.token++;cam.live=false;cam.loading=false;cam.detector?.close();cam.detector=null;
+ config.real=false;needsOpen=false;cam.token++;cam.live=false;cam.loading=false;cam.detector?.close();cam.detector=null;
  cam.stream?.getTracks().forEach(tr=>tr.stop());cam.stream=null;$('video').srcObject=null;
  for(const cv of [$('mirror'),inputCanvas])cv.getContext('2d').clearRect(0,0,cv.width,cv.height);
  if(fit)dismiss();
+ if($('opt-real'))$('opt-real').checked=false;
  resetInput();config.fixed=false;syncCameraUI();hint();if(ready)render();
 }
 function cameraError(e){
@@ -134,10 +135,11 @@ function cameraError(e){
  toast(msg[e.name]||'手势引擎启动失败，可下载到本机用新版 Edge 或 Chrome 打开，或先用鼠标绘制',5800)
 }
 async function startCamera(){
+ if(!ready){wake();await sceneLoaded}
  if(cam.live||cam.loading){stopCamera();return}
  if(demoMode)endDemo();
  wake();if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){toast('请用 Edge 或 Chrome 打开下载后的文件，或通过 HTTPS 访问',5600);return}
- const token=++cam.token;cam.loading=true;if(canTeach()&&!paused)enterRite('opening');syncCameraUI();hint();
+ const token=++cam.token;cam.loading=true;if(canTeach())enterRite('opening');syncCameraUI();hint();
  try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user',frameRate:{ideal:30}},audio:false});
   if(cam.token!==token){stream.getTracks().forEach(tr=>tr.stop());return}
