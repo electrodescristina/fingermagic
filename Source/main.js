@@ -1,14 +1,14 @@
 const E=['火','水','雷'],POSE=['握拳','张掌','比 V'],FORM=['横线','竖线','画圆','自由纹'],ICON=['fire','drop','bolt'];
 const sound=new Chimes(),events=[],seen=new Set();
-const prefs={swap:false,single:false,real:false,low:.36,high:.56,custom:null,ink:9,fixed:false,quiet:false,show:true};
+const prefs={flipCancel:true,sensitivity:50,smoothing:50,swap:false,single:false,real:false,low:.36,high:.56,custom:null,ink:9,fixed:false,quiet:false,show:true};
 let config={...prefs};
 try{
- const v=JSON.parse(localStorage.getItem('astra.5.settings')||'{}');Object.assign(config,v,{fixed:false});
- for(const x of JSON.parse(localStorage.getItem('astra.5.found')||'[]'))seen.add(x);
+ const v=JSON.parse(localStorage.getItem('astra.8.settings')||localStorage.getItem('astra.7.settings')||localStorage.getItem('astra.6.settings')||localStorage.getItem('astra.5.settings')||'{}');Object.assign(config,v,{fixed:false,quiet:false});
+ for(const x of JSON.parse(localStorage.getItem('astra.8.found')||localStorage.getItem('astra.7.found')||localStorage.getItem('astra.6.found')||localStorage.getItem('astra.5.found')||'[]'))seen.add(x);
 }catch{}
-sound.on=!config.quiet;
+sound.on=true;
 function storeConfig(){
- try{localStorage.setItem('astra.5.settings',JSON.stringify(config));localStorage.setItem('astra.5.found',JSON.stringify([...seen]))}catch{}
+ try{localStorage.setItem('astra.8.settings',JSON.stringify({...config,quiet:false}));localStorage.setItem('astra.8.found',JSON.stringify([...seen]))}catch{}
 }
 const log=(event,values={})=>{events.push({t:+time.toFixed(3),event,...values});if(events.length>1200)events.shift()};
 function setText(id,t){if($(id).textContent!==t)$(id).textContent=t}
@@ -27,20 +27,26 @@ const rounds=[
  [[0,2],[2,0],[1,1],[1,2]],
  [[2,2],[1,0],[0,1],[0,2],[1,2],[2,2]]
 ];
-let best=0;try{best=Number(localStorage.getItem('astra.5.best'))||0}catch{}
+let best=0;try{best=Number(localStorage.getItem('astra.8.best')||localStorage.getItem('astra.7.best')||localStorage.getItem('astra.6.best')||localStorage.getItem('astra.5.best'))||0}catch{}
 function syncSound(){
- const active=sound.ready&&sound.on;
- $('sound').innerHTML=svg(active?'soundI':'muteI');$('sound').classList.toggle('active',active);
- $('sound').title=active?'静音（M）':'开启音效（M）';$('sound').setAttribute('aria-label',$('sound').title);
+ const active=sound.on,button=$('sound');
+ const waiting=active&&sound.ctx?.state!=='running';
+ button.innerHTML=svg(active?'soundI':'muteI');
+ button.classList.toggle('active',active);
+ button.setAttribute('aria-pressed',String(active));
+ button.title=waiting?'声音已开启，轻触画面开始播放（M 静音）':active?'静音（M）':'开启音效（M）';
+ button.setAttribute('aria-label',button.title);
 }
 function wake(){
- if(sound.on&&!sound.ready)sound.init();
- if(sound.on&&sound.ctx?.state==='suspended')sound.ctx.resume().catch(()=>{});
+ if(!sound.on||document.hidden)return;
+ if(!sound.ready)sound.init();
+ if(sound.ctx&&['interrupted','suspended'].includes(sound.ctx.state))sound.ctx.resume().catch(()=>{});
  syncSound()
 }
 function switchSound(){
- const on=sound.on&&sound.ready;
- sound.mute(on);config.quiet=on;storeConfig();wake();if(!on)sound.select(school)
+ const on=sound.on;
+ sound.mute(on);config.quiet=on;syncSound();
+ if(!on){wake();sound.select(school)}
 }
 function chainReset(){sequence=[];updateChain()}
 function updateChain(){
@@ -56,9 +62,12 @@ function choose(e,by='hand'){
  if(e<0||e>2||manual||pen.state==='ink')return;
  if(by==='button'){
   if(demoMode)endDemo();wake();
+  if(rite.step&&rite.step!=='elements')leaveRite();
   if(cam.live){config.fixed=true;vote.reset();toast('已固定'+E[e]+'系，点「恢复手势」可自动切换',1850)}
  }
- const changed=e!==school;school=e;
+ const changed=e!==school||cleared;school=e;
+ cleared=false;if(by==='button')elementChosen(e);if(by==='button'||by==='silent')turn.reset();
+ if((changed||by==='button')&&(by==='hand'||by==='button'))noticeSchool(e,by);
  for(const [i,el] of [...$('schools').children].entries()){
   el.classList.toggle('selected',i===e);el.setAttribute('aria-pressed',String(i===e));
  }
@@ -73,13 +82,21 @@ function intro(e,form,animate=false){
  return {e,form,hold:true,x:.5,y:.45,radius:1,phase:sceneT,born:time-(animate?0:2.8),life:Infinity,intro:true}
 }
 function startScene(){
- layout();effects.push(intro(1,2));choose(1,'silent');caption(S.names[1][2]);
- updateChain();syncSound();hint();render();ready=true;requestAnimationFrame(tick);
+ layout();choose(1,'silent');startDemo(true);
+ updateChain();wake();syncSound();hint();render();paintRite();ready=true;requestAnimationFrame(tick);
 }
 function hint(){
+ if(rite.step){hideWhisper();$('signStrip').hidden=!(cam.live&&config.show&&rite.step==='elements');showHint('');return}
+ if(!demoMode&&(cleared||turning||needsOpen&&cam.live)){
+  hideWhisper();
+  showHint(turning?'手背朝向镜头，停一瞬就能取消':!cleared?'画笔手松开两指，就能重新起笔':cam.live?'掌心回到镜头前，就能重新选系':'点一下元素徽记，重新选系');
+  return
+ }
+ if(whisper())return;
  if(fit||demoMode||time<scoreUntil)return;
  if(run&&run.pending){showHint('本章完成　·　星轨正在展开');return}
  if(cam.live){
+  if(!wisp.enabled&&!run){showHint(pen.state==='ink'?(pen.lost?'等待接回':'绘制中'):'');return}
   if(pen.state==='ink'){
    showHint(pen.lost?'手暂时离开，正在等待接回':pen.up.length?'正在收笔':'轻轻分开拇指与食指，松开成阵');return;
   }
@@ -91,18 +108,19 @@ function hint(){
  }else if(cam.loading)showHint('正在启动本地手势识别…');
  else if(manual)showHint('松开成阵');
  else if(run)showHint('选择目标元素，照着星轨画一笔');
- else showHint(hasInput?'横线、竖线、圆　·　也可以随意画出自己的阵纹':'按住拖动画一笔，松开成阵　·　或开启手势');
+ else showHint('');
 }
 function handPath(){
- if(manual)return manual.p;
+ if(manual)return stylusSmooth(manual.p);
  if(demoMode&&guide)return guide.p;
  if(cam.live&&pen.state==='ink')return pen.path.map(mapPoint);
  return null;
 }
 function lockedSchool(){return manual?.e??(demoMode?school:pen.school??school)}
 function pointerSpot(){
- if(demoMode)return null;
+ if(demoMode||cleared)return null;
  if(cam.live&&pen.cursor&&!fit)return mapPoint(pen.cursor);
+
  if(hover&&time-hover.time<2.4)return hover;
  return null;
 }
@@ -121,9 +139,12 @@ function removeIntro(){
  for(let j=effects.length-1;j>=0;j--)if(effects[j].intro)effects.splice(j,1);
 }
 function begin(e){
+ if(!demoMode&&!run){startTracing();guideInkStart()}
  hasInput=true;removeIntro();scoreUntil=0;sound.draw(e);caption(E[e]+' · 绘阵');log('begin',{e})
 }
 function reject(why){
+ if(rite.step==='trace')retryInk();
+ if(!run&&!demoMode)wisp.issue=why;
  if(!effects.length)caption('凝神起笔');else caption(S.names[effects.at(-1).e][effects.at(-1).form],effects.at(-1).e);
  scoreUntil=time+1.25;showHint(why);
 }
@@ -136,6 +157,10 @@ function complete(p,e,source='mouse'){
  if(run){q.hold=true;q.radius=.90;q.life=2.4}
  if(source==='demo'){q.hold=guide?.center??false;q.radius=guide?.size??.76;q.life=5.9}
  if(form===3)q.custom=S.personal(fit.p,box,e);
+ if(source!=='demo'){
+  lastImprint={e,form,raw:I.resample(p,112),sample:fit.p,box,custom:q.custom};
+  q.imprint=lastImprint;
+ }
  const before=effects.at(-1);
  q.bond=!!(before&&before.e!==e&&time-before.born<6&&!before.finale);
  const at=getPos(q);
@@ -149,6 +174,7 @@ function complete(p,e,source='mouse'){
  log('cast',{e,form,source,points:p.length,w:Math.round(box.w),h:Math.round(box.h)});
  if(source!=='demo'&&form<3){seen.add(e*3+form);storeConfig()}
  if(run){judge(e,form);return}
+ if(source!=='demo'){noticeCast(e,form);riteCast(q)}
  if(sequence.length===3)sequence=[];
  sequence=sequence.filter(v=>time-v.time<=14&&v.e!==e);
  sequence.push({e,time,id:q});updateChain();
@@ -174,12 +200,18 @@ function supernova(demo=false){
 }
 function clearStage(soft=false){
  manual=null;pen.reset();vote.reset();effects.length=rays.length=traces.length=0;chainReset();
- if(!soft){caption('静待星光');scoreUntil=0;hint()}
+ if(!soft){wisp.castAt=-100;caption('静待星光');scoreUntil=0;hint()}
 }
 function undo(){
+ if(rite.step==='welcome')leaveRite();
  if(demoMode){endDemo();return}
  if(!effects.length)return toast('画布上没有可撤回的阵纹');
- const q=effects.pop();sequence=sequence.filter(v=>v.id!==q);
+ const q=effects.pop();
+ if(q.imprint===lastImprint){
+  lastImprint=effects.slice().reverse().find(v=>v.imprint)?.imprint||null;
+  wisp.castAt=-100;
+ }
+ sequence=sequence.filter(v=>v.id!==q);
  rays.length=0;traces.length=0;updateChain();
  if(effects.length){const a=effects.at(-1);caption(S.names[a.e][a.form],a.e)}else caption('静待星光');
 }
@@ -191,6 +223,8 @@ function pathPreset(form,size,x,y){
  }return a;
 }
 function setMode(trial){
+ leaveRite();
+
  if(demoMode)endDemo();
  if(run&&trial)return;
  $('toast').hidden=true;
@@ -199,7 +233,8 @@ function setMode(trial){
  $('trial').hidden=!trial;$('chain').hidden=!!trial;$('undo').disabled=!!trial;
  setImmersive(false);scoreUntil=0;
  if(trial){showQuest();toast('按提示施法，画错可重试。无需抢时间。',2100)}
- else{effects.push(intro(school,2));caption(S.names[school][2],school)}
+ else if(!cleared){effects.push(intro(school,2));caption(S.names[school][2],school)}
+ if(!trial&&rite.pending){rite.pending=false;reprise()}
  hint();
 }
 function target(){return rounds[run.level][run.step]}
@@ -244,19 +279,27 @@ function ghost(){
 }
 const showReel=[[.4,1,2,.5,.45,1,1.55,true],[4.72,0,0,.33,.49,.74,1.13,false],[7.25,2,1,.68,.43,.78,1.2,false],[14.7,1,3,.5,.45,1,2.05,true]];
 let demoIndex=0,demoStart=0;
-function startDemo(){
+let autoReel=false;
+function startDemo(auto=false){
+ leaveRite();autoReel=auto;
+
  if(demoMode){endDemo();return}
  if(run)setMode(false);
- $('toast').hidden=true;clearStage(true);demoMode=true;demoStart=time;demoIndex=0;guide=null;
- $('demo').innerHTML='结束演示';caption('星轨序曲');showHint('自动演示中　·　点击画布即可接手');
+ $('toast').hidden=true;clearStage(true);demoMode=true;hideWhisper();demoStart=time;demoIndex=0;guide=null;
+ $('demo').textContent=auto?'跳过演示':'结束演示';caption('星轨序曲');showHint('自动演示中　·　点击画布即可接手');
+ if(auto){
+  const q=intro(1,2);q.intro=false;q.radius=1;q.life=time-q.born+2.11;q.preface=true;effects.push(q);
+  if(wisp.enabled&&!wisp.taught)enterRite('invite');
+ }
 }
 function endDemo(){
+ autoReel=false;leaveRite();
  demoMode=false;guide=null;$('demo').innerHTML=svg('playI')+'<span>演示</span>';
  clearStage();scoreUntil=0;hint();
 }
 function reel(){
  const t=time-demoStart,step=showReel[demoIndex];
- if(!step){if(t>21){endDemo();effects.push(intro(school,2));caption(S.names[school][2])}return}
+ if(!step){if(t>20.12&&autoReel){demoStart=time;demoIndex=0;chainReset();return}if(t>21){endDemo();effects.push(intro(school,2));caption(S.names[school][2])}return}
  const [at,e,f,x,y,size,duration,center]=step;if(t<at)return;
  const a=frame();
  if(!guide){
@@ -271,7 +314,8 @@ function reel(){
 }
 function tick(stamp){
  requestAnimationFrame(tick);
- if(document.hidden||paused)return;
+ if(document.hidden)return;
+ if(paused){previewPad(stamp);return}
  if(previousClock===null){previousClock=stamp;lastAnimation=stamp;return}
  if(stamp-lastAnimation<(cam.live?20:15))return;
  const dt=Math.min(.125,Math.max(0,(stamp-lastAnimation)/1000));
@@ -283,13 +327,16 @@ function tick(stamp){
  }
  if(sequence.length&&sequence.length<3&&time-sequence[0].time>14){sequence.shift();updateChain()}
  if(sequence.length===3&&time-sequence[2].time>4)chainReset();
- if(time-domT>.12){domT=time;hint();if(!effects.length&&!handPath()&&!run&&!demoMode&&time>scoreUntil&&hasInput)caption('静待星光')}
- render()
+ riteTick();
+ if(time-domT>.10){domT=time;hint();if(!cleared&&!effects.length&&!handPath()&&!run&&!demoMode&&time>scoreUntil&&hasInput)caption('静待星光')}
+ render();paintRite()
 }
 function xy(ev){const r=arena.getBoundingClientRect();return {x:ev.clientX-r.left,y:ev.clientY-r.top,time}}
 arena.onpointerdown=ev=>{
  if(ev.button!==0||!ev.isPrimary||!ready||run?.pending)return;
  wake();if(demoMode)endDemo();
+ if(rite.step==='invite'||rite.step==='opening'||riteTeaching())leaveRite();
+ if(cleared){toast('先点一个元素，或用手势重新选系');return}
  pen.reset();arena.setPointerCapture(ev.pointerId);
  manual={p:[xy(ev)],e:school,id:ev.pointerId};begin(school)
 };
@@ -302,11 +349,11 @@ arena.onpointermove=ev=>{
 };
 arena.onpointerup=ev=>{
  if(!manual||ev.pointerId!==manual.id)return;
- const m=manual;manual=null;m.p.push(xy(ev));complete(m.p,m.e,ev.pointerType);
+ const m=manual;manual=null;m.p.push(xy(ev));complete(stylusSmooth(m.p),m.e,ev.pointerType);
 };
 arena.onpointercancel=()=>{manual=null};arena.onpointerleave=()=>{hover=null};
 function setImmersive(v){
- viewMode=v;$('stage').classList.toggle('immersive',v);$('restore').hidden=!v;
+ if(v)leaveRite();viewMode=v;$('stage').classList.toggle('immersive',v);$('restore').hidden=!v;
 }
 function fullscreen(){
  try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p.catch(()=>toast('浏览器未允许全屏，可按 F11'))}

@@ -84,3 +84,66 @@ console.log('PASS missing frames, locked element, pinch hysteresis, automatic ca
  A.deepEqual(events,['begin']);A.equal(pen.path.length,6);
  console.log('PASS mid-pinch reacquisition, no auto-cast from stationary pinch or fist')
 }
+const responses=[0,50,100].map(sensitivity=>I.response({sensitivity}));
+A.equal(responses[1].low,.36);A.equal(responses[1].high,.56);
+for(const a of responses)A(a.high-a.low>=.089);
+A(responses[0].delay>responses[1].delay&&responses[1].delay>responses[2].delay);
+A(responses[0].low<responses[1].low&&responses[1].low<responses[2].low);
+const quick=[0,50,100].map(sensitivity=>{
+ const pen=new I.Pen(()=>{});
+ for(let j=0;j<10;j++)pen.step({id:1,pinch:j===0?.9:.40,nib:{x:.3,y:.5},tip:{x:.3,y:.5}},j*30,ratio,1,{sensitivity});
+ return pen.state
+});
+A.deepEqual(quick,['idle','idle','ink']);
+const shakes=[0,50,100].map(smoothing=>{
+ const f=new I.InkFilter(),d=[];
+ for(let i=0;i<330;i++){
+  const q=f.put({x:.5+.004*Math.sin(i*2.58),y:.5+.006*Math.sin(i*2.05)},i*1000/30,ratio,false,smoothing);
+  if(i>=30)d.push(Math.hypot((q.x-.5)*1280,(q.y-.5)*720))
+ }
+ return rms(d)
+});
+A(shakes[0]>shakes[1]&&shakes[1]>shakes[2]);
+console.log('PASS 0/50/100 independent sensitivity, pinch onset, smoothing. Synthetic oscillation RMS in px:',shakes.map(d=>d.toFixed(3)).join(' / '));
+
+// A shallow freehand wave must retain both crests after camera filtering.
+{
+ const ink=new I.InkFilter();
+ const path=Array.from({length:34},(_,i)=>{
+  const w=i/33,t=w*Math.PI*2,pt=ink.put({x:.23+.19*w,y:.415+.09*Math.sin(t)+.015*Math.sin(t*2)},i*50,16/9);
+  return {x:pt.x*1152*1.57,y:pt.y*648*1.16}
+ });
+ A.equal(I.analyze(path,49).form,3);
+ console.log('PASS preserving shallow waves during line endpoint correction')
+}
+
+// Facing sign is invariant to in-plane rotation. Start with the palm, not a back-only detection.
+{
+ const t=new I.TurnOver();
+ const observe=(id,facing,ms)=>t.step({id,facing},ms);
+ for(let n=0;n<36;n++){
+  const source=hand(420,n%3,n*Math.PI/18,'Left',4);
+  A(I.decode(source,ratio).facing>.25);
+  source.points.forEach(pt=>pt.x=1-pt.x);
+  A(I.decode(source,ratio).facing<-.28);
+ }
+ for(let j=0;j<10;j++)A.equal(observe(7,-.76,j*40),'pass');
+ for(const at of [400,445])A.equal(observe(7,.69,at),'pass');
+ A.equal(observe(7,.02,490),'edge');
+ A.equal(observe(7,-.39,526),'pending');
+ A.equal(observe(7,-.41,610),'pending');
+ A.equal(observe(7,.53,655),'pass');
+ A.equal(observe(7,-.62,780),'pending');
+ A.equal(t.step(null,845),'edge');
+ for(const at of [890,980,1050,1100])A.equal(observe(7,-.47,at),'pending');
+ A.equal(observe(7,-.48,1110),'cancel');
+ for(const at of [1160,1230,1330])A.equal(observe(7,-.70,at),'held');
+ A.equal(observe(7,.48,1380),'held');
+ A.equal(observe(7,.63,1440),'pass');
+ A.equal(observe(8,-.62,1510),'pass');
+ for(const at of [1700,1750])A.equal(observe(8,.68,at),'pass');
+ A.equal(observe(8,-.66,1820),'pending');
+ A.equal(observe(8,-.66,2120),'pending');
+ A.equal(observe(8,-.66,2780),'pass');
+ console.log('PASS palm orientation, brief reversal, frame loss, sustained 220 ms flip, latch and track change');
+}

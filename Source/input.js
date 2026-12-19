@@ -23,31 +23,42 @@ function features(p){
 }
 const aims=[[0,0,0,0],[1,1,1,1],[1,1,0,0]];
 const diff=(a,b)=>Math.sqrt(avg(a.map((v,i)=>(v-b[i])**2)));
-function classify(v,custom){
+// One response control changes only the post-processing of detected hands.
+// Always leave a non-zero hysteresis band and at least two frames to arm a stroke.
+function response(o={}){
+ const k=clamp(((o.sensitivity??50)-50)/50,-1,1);
+ const low=clamp((o.low??.36)+k*.094,.10,.69);
+ const high=clamp((o.high??.56)+k*.040,low+.09,.94);
+ return {k,low,high,delay:Math.round((o.single?350:150)*(1-.45*k)),down:Math.round(27-16*k),release:Math.round(152-50*k)};
+}
+function classify(v,custom,sensitivity=50){
  const ranks=aims.map((base,e)=>{
   const general=diff(v,base),personal=custom?.[e];
   const error=personal?Math.min(general+.04,.78*diff(v,personal)+.22*general):general;
   return {e,error};
  }).sort((a,b)=>a.error-b.error);
  const best=ranks[0],gap=ranks[1].error-best.error;
- const certain=best.error<.439&&gap>.085;
+ const k=clamp((sensitivity-50)/50,-1,1);
+ const certain=best.error<.439+.038*k&&gap>.085-.026*k;
  return {pose:certain?best.e:-1,confidence:clamp((1-best.error)*.62+gap*.7),gap};
 }
-function decode(hand,aspect=16/9,custom=null){
+function decode(hand,aspect=16/9,custom=null,sensitivity=50){
  const p=hand.points.map(q=>({x:q.x*aspect,y:q.y})),palm=span(p),c=center([0,5,9,13,17].map(i=>p[i]));
  const projected=features(p),world=hand.world?.length===21?features(hand.world):projected;
  const v=projected.map((n,i)=>mix(n,world[i],.58));
  const pos={x:c.x/aspect,y:c.y},tip=hand.points[8],thumb=hand.points[4];
  const nib={x:mix(tip.x,thumb.x,.28),y:mix(tip.y,thumb.y,.28)};
  const pinch=len(p[4],p[8])/palm;
- return {pos,tip,nib,pinch,palm,v,...classify(v,custom),points:hand.points,side:hand.side};
+ // Signed area of the palm in mirrored screen space. Positive for a facing right palm.
+ const facing=((p[5].x-p[17].x)*(p[9].y-p[0].y)-(p[5].y-p[17].y)*(p[9].x-p[0].x))/(palm*palm);
+ return {pos,tip,nib,pinch,palm,facing,v,...classify(v,custom,sensitivity),points:hand.points,side:hand.side};
 }
 // Associate by motion first. In the absence of a track the initial mirrored side chooses the role.
 class Hands{
  constructor(){this.reset()}
  reset(){this.old={};this.next=1}
  step(raw,t,aspect,opt={}){
-  let hands=raw.slice(0,2).map(h=>decode(h,aspect,opt.custom)).filter(h=>h.palm>.031);
+  let hands=raw.slice(0,2).map(h=>decode(h,aspect,opt.custom,opt.sensitivity)).filter(h=>h.palm>.031);
   const roles=['pen','select'],result={};
   const tracks=r=>this.old[r]&&t-this.old[r].t<720?this.old[r]:null;
   const dist=(p,q)=>Math.hypot((p.x-q.x)*aspect,p.y-q.y);
@@ -105,7 +116,7 @@ class Vote{
 class InkFilter{
  reset(){this.v=null;this.vel={x:0,y:0};this.prev=null;this.outlier=null}
  constructor(){this.reset()}
- put(p,t,aspect=1,mouse=false){
+ put(p,t,aspect=1,mouse=false,smoothing=50){
   if(!this.v||t-this.t>355){
    this.reset();this.t=t;this.v=this.prev={...p};return {...p,t};
   }
@@ -118,8 +129,10 @@ class InkFilter{
   const alpha=f=>1/(1+1/(Math.PI*2*dt*f));
   for(const d of ['x','y'])this.vel[d]=mix(this.vel[d],(p[d]-this.prev[d])/dt,alpha(1.58));
   const speed=Math.hypot(aspect*this.vel.x,this.vel.y);
-  const a=mouse?alpha(28):alpha(1.16+Math.min(24,Math.max(0,speed-.041)*14));
-  const k=mouse?a:a*ramp(.0004,.0052,distance);
+  const tune=clamp((smoothing-50)/50,-1,1);
+  const cutoff=1.16*Math.pow(3.25,-tune)+Math.min(24,Math.max(0,speed-.041)*14*Math.pow(1.84,-tune));
+  const a=mouse?alpha(28):alpha(cutoff);
+  const k=mouse?a:a*ramp(.0004,.0052*(1+.56*tune),distance);
   this.v={x:mix(this.v.x,p.x,k),y:mix(this.v.y,p.y,k)};
   this.prev=p;this.t=t;
   return {...this.v,t};
@@ -150,11 +163,11 @@ function axes(pts){
  const err=pts.map(p=>len(p,project(p)));
  return {c,ang,project,dev:Math.sqrt(avg(err.map(n=>n*n))),peak:Math.max(...err)};
 }
-function straighten(pts){
+function straighten(pts,smoothing=50){
  if(pts.length<5)return pts;
  const a=axes(pts),d=len(pts[0],pts.at(-1));
  if(!d)return pts;
- const blend=.88*(1-ramp(.015,.056,a.dev/d))*ramp(0,.98,d/(bounds(pts).s||1));
+ const blend=clamp(.88+.0039*(smoothing-50))*(1-ramp(.015,.056,a.dev/d))*ramp(0,.98,d/(bounds(pts).s||1));
  if(!blend)return pts;
  return pts.map(p=>{const q=a.project(p);return {x:mix(p.x,q.x,blend),y:mix(p.y,q.y,blend)}});
 }
@@ -177,6 +190,10 @@ function analyze(points,minSize){
    const s=p.slice(cut,p.length-tail),d=len(s[0],s.at(-1));
    if(d<box.s*.76||cut&&Math.max(...p.slice(0,cut).map(q=>len(q,s[0])))>d*.32)continue;
    const a=axes(s);
+   // A genuine wave can appear to be a line if both ends are discarded.
+   // Require a much straighter middle when correcting hooks at both ends.
+   if(cut&&tail&&a.dev>d*.033)continue;
+   if(path>1.37*d&&a.dev>d*.041)continue;
    if(a.dev<d*.052&&a.peak<d*.135&&d>.83*(1-(cut+tail)/55)*path){
     const f=Math.abs(a.ang)>Math.PI/4?1:0;
     const ends=[a.project(s[0]),a.project(s.at(-1))];
@@ -198,7 +215,7 @@ class Pen{
  }
  step(h,t,aspect,school,o={}){
   const drawing=this.state==='ink';
-  const low=o.low??.36,high=o.high??.56;
+  const {low,high,down,release}=response(o);
   if(drawing&&t-this.last>480){this.finish('lost');return}
   if(!h){
    if(t-this.last>120){this.down=[];this.recover=[]}
@@ -217,7 +234,7 @@ class Pen{
   this.lost=false;this.id=h.id;this.last=t;
   if(!drawing){
    const hover=h.pinch>high?h.tip:h.nib;
-   this.cursor=this.filter.put(hover,t,aspect);
+   this.cursor=this.filter.put(hover,t,aspect,false,o.smoothing);
    if(h.pinch>=high){this.ready=true;this.down=[];this.recover=[]}
    if(!this.ready){
     // A pen sometimes enters the frame mid-pinch. Recover only a coherent moving stroke,
@@ -233,22 +250,65 @@ class Pen{
     if(delta<.064||delta<.54*path.reduce((s,v)=>s+v,0)||Math.max(...path)>.21)return;
     this.down=a;this.recover=[];this.ready=true;
    }else if(h.pinch<=low||this.down.length&&h.pinch<=low+.065)this.down.push({...h.nib,t});else this.down=[];
-   if(this.down.length>=2&&t-this.down[0].t>=27){
+   if(this.down.length>=2&&t-this.down[0].t>=down){
     this.state='ink';this.born=this.down[0].t;this.school=school;
-    this.filter.reset();this.path=this.down.map(q=>this.filter.put(q,q.t,aspect));this.down=[];
+    this.filter.reset();this.path=this.down.map(q=>this.filter.put(q,q.t,aspect,false,o.smoothing));this.down=[];
     this.cursor=this.path.at(-1);this.emit('begin',{school});
    }
   }else{
    if(h.pinch>=high||this.up.length&&h.pinch>(low+high)*.5){
     this.up.push(t);
-    if(this.up.length>=3&&t-this.up[0]>=152)this.finish('open');
+    if(this.up.length>=3&&t-this.up[0]>=release)this.finish('open');
     return;
    }
-   this.up=[];const q=this.filter.put(h.nib,t,aspect);this.cursor=q;
+   this.up=[];const q=this.filter.put(h.nib,t,aspect,false,o.smoothing);this.cursor=q;
    if(len(q,this.path.at(-1))>.0009)this.path.push(q);
   }
  }
 }
-const api={clamp,mix,len,avg,diff,aims,features,decode,classify,Hands,Vote,InkFilter,bounds,analyze,straighten,resample,smooth,Pen};
+// Arm on the palm first. An edge-on hand pauses a possible release briefly.
+// Back-facing dwell must be consecutive; losing the hand never completes a flip.
+class TurnOver{
+ constructor(){this.reset()}
+ reset(){
+  this.armed=false;this.latched=false;this.progress=0;this.front=0;
+  this.count=0;this.start=-1;this.edge=-1;this.last=-Infinity;this.id=null
+ }
+ step(h,t){
+  if(!h||!Number.isFinite(h.facing)){
+   if(this.latched&&t-this.last<=600)return 'held';
+   const brief=this.armed&&(this.start>=0||this.edge>=0)&&t-this.last<205;
+   if(brief&&this.edge<0)this.edge=this.last;
+   this.count=this.front=this.progress=0;this.start=-1;
+   if(t-this.last>600)this.reset();
+   return brief?'edge':'pass'
+  }
+  if(this.id!==h.id||t-this.last>600)this.reset();
+  if(t-this.last>205){this.start=-1;this.count=this.front=this.progress=0}
+  this.last=t;this.id=h.id;
+  const sign=h.facing;
+  if(sign>.25){
+   this.count=this.progress=0;this.start=this.edge=-1;
+   if(++this.front>=2){this.armed=true;this.latched=false}
+   return this.latched?'held':'pass'
+  }
+  this.front=0;
+  if(this.latched)return 'held';
+  if(!this.armed)return 'pass';
+  if(sign>-.28){
+   this.count=this.progress=0;this.start=-1;
+   if(sign>.13){this.edge=-1;return 'pass'}
+   if(this.edge<0)this.edge=t;
+   return t-this.edge<245?'edge':'pass'
+  }
+  if(this.start<0)this.start=t;
+  this.count++;this.progress=clamp((t-this.start)/220);
+  if(this.progress>=1&&this.count>=3){
+   this.latched=true;this.armed=false;return 'cancel'
+  }
+  return 'pending'
+ }
+}
+const api={TurnOver,response,clamp,mix,len,avg,diff,aims,features,decode,classify,Hands,Vote,InkFilter,bounds,analyze,straighten,resample,smooth,Pen};
 if(typeof module!=='undefined')module.exports=api;else root.Ink=api;
 })(globalThis);

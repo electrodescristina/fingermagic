@@ -10,3 +10,5 @@ Hand Landmarker float16 v1
 https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
 https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js
 
+
+引导书法字由 Ma Shan Zheng 常规体裁出中文子集，游戏内部名 Astra Brush。来源为 @fontsource/ma-shan-zheng 5.3.2，随附 SIL OFL 1.1 字体许可。

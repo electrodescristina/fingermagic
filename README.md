@@ -1,15 +1,16 @@
-# 星咏之庭 · Astra 05
+# 星咏之庭 · 初焰之契
 
-[单文件试玩](https://github.com/electrodescristina/fingermagic/releases/download/astra-05/Astra-05.html) · [完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-05/FingerMagic-Astra-05.zip)
+[下载 Astra 08](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/Astra-08.html) · [完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/FingerMagic-Astra-08.zip) · [所有版本](https://github.com/electrodescristina/fingermagic/releases)
 
-下载 HTML，用新版 Edge 或 Chrome 打开，点「开启手势」。镜像左边画笔，右边选系。握拳选火、张掌选水、比 V 选雷。先分开画笔手的拇指和食指，再捏合移动，松开成阵。也可用鼠标或触屏。
+用 Edge 或 Chrome 打开下载好的 HTML。点「开启摄像头」，抬右手握拳唤醒火系，再用左手捏住两指绘制自己的魔法阵。也可以直接用鼠标或触屏画。声音默认开启，若浏览器要求交互，轻触页面即可开始。按 M 切换静音。
 
-源码构建需要 Python 3.9+。在根目录运行以下命令。第一步联网下载并校验 MediaPipe，构建后游戏可断网运行。Release 提供的完整离线包已包含依赖。
+## 从源码构建
+
+在项目根目录使用 Python 3.9 或更新版本。第一步从公开来源下载并核对 MediaPipe 依赖，完整离线包已包含这些文件。构建后打开根目录的 Astra-08.html 即可。
 
 ~~~sh
 python Source/fetch_assets.py
 python Source/build.py
-node Tests/check.cjs
 ~~~
 
-使用说明见《先读我.txt》，算法和测试见 Source 与 Tests。模型和运行库许可见 Source/assets。
+说明见[先读我](先读我.txt)和[技术说明](Source/README.md)。测试脚本和结果在 Tests 中，字体、模型以及运行库的许可见 Source/assets。

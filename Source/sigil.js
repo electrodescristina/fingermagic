@@ -12,8 +12,9 @@ const names=[['烬羽流星','焚天圣槊','日冕绽放','流火刻印'],['沧
 const cv=(w=920,h=w)=>{const b=document.createElement('canvas');b.width=w;b.height=h;return b};
 const icons=['0614325056 003060 3236','003060 1626364656 3035','0623336066 203640','062635462660 3034','0603306366 1646 3136','003326 603346','0316365663 3330','203646 663300 603306','0330633603 3036','063036 6033 1646','0016265660 3036','00066066 203640','0310316063 0363 3136','033066 603306 233343','063060 3036 1343','0016365660 3033 063363'];
 const cache=new Map();
+const repeats=[[6,6,9,7],[8,6,8,9],[5,8,7,8],[12,12,12,12]];
 function build(e,form,part,custom,mini=false){
- const col=colors[e],n=([ [6,6,9,7],[8,6,8,9],[5,8,7,8],[12,12,12,12] ])[e][form]||8;
+ const col=colors[e],n=repeats[e][form]||8;
  const size=mini?204:900,R=size/1024,canvas=cv(size),g=canvas.getContext('2d');
  g.translate(size/2,size/2);g.scale(R,R);g.lineJoin='round';g.lineCap='round';
  const spectrum=g.createConicGradient(-pi*.5,0,0);
@@ -205,14 +206,16 @@ function get(e,f,k,custom=null,mini=false){
  }
  return cache.get(key);
 }
-function personal(p,b,e){
- const a=Ink.resample(p,90),n=[7,9,8][e];
- const shape=a.map((q,i)=>{
+function personalSeed(p,b,e){
+ const a=Ink.resample(p,90),n=repeats[e][3];
+ return a.map((q,i)=>{
   const s=i/(a.length-1),u=(q.x-b.x)/b.s,v=(q.y-b.y)/b.s;
   const r=Ink.clamp(180+169*u-87*v+54*S(s*pi),88,307);
   return [r*C((v+.57*s-.28)*tau/n),r*S((v+.57*s-.28)*tau/n)];
  });
- return build(e,3,1,shape);
+}
+function personal(p,b,e){
+ return build(e,3,1,personalSeed(p,b,e));
 }
 function paint(g,x,y,r,e,f,age,t,custom=null,opacity=1,mini=false){
  const col=colors[e],sz=r*1024/430;
@@ -235,5 +238,5 @@ function paint(g,x,y,r,e,f,age,t,custom=null,opacity=1,mini=false){
  }
  g.restore();
 }
-return {paint,colors,names,get,cv,personal,preload};
+return {paint,colors,names,get,cv,personal,personalSeed,repeats,preload};
 })();

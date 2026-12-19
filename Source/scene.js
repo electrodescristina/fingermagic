@@ -167,7 +167,8 @@ function summon(q,t){
  if(age<0)return;
  const {x,y,r,e}=getPos(q),col=S.colors[e];
  const pulse=motion?1:1+.012*sin(t*2.1+e);
- const a=q.intro?1:clamp((q.life-age)/1.25);
+ // Leave the sky unobstructed. Give the invitation priority over the demo lines.
+ const a=(q.intro?1:clamp((q.life-age)/1.25)*(q.preface?.7:1))*guideExposure;
  const f=clamp(1-age/1.1);
  g.save();g.globalAlpha=a;
  g.globalCompositeOperation='lighter';
@@ -212,7 +213,11 @@ function summon(q,t){
  disc(x,y,r*.13,col[3],.51);star(x,y,r*.1,col[3],.85);
  g.restore();
 }
+let guideExposure=1;
 function render(){
+ const targetLight=rite.step==='invite'&&!motion?.29+.71*softRise((elapsedRite()-4.3)/1.8):rite.step==='elements'?.24:1;
+ const dt=Math.max(0,time-(render.exposureTime??time));render.exposureTime=time;
+ guideExposure=motion||time===0?targetLight:mix(guideExposure,targetLight,1-Math.exp(-dt*2.2));
  const t=motion?3.1:sceneT;
  g.clearRect(0,0,W,H);
  if(cam.live&&config.real&&$('video').readyState>=2){
@@ -220,16 +225,18 @@ function render(){
   g.save();g.translate((W+w)/2,(H-h)/2);g.scale(-1,1);g.globalAlpha=.72;g.drawImage(v,0,0,w,h);g.restore();
  }
  stardust(t);
+
  for(let i=effects.length-1;i>=0;i--)if(time-effects[i].born>effects[i].life)effects.splice(i,1);
  if(run&&!handPath()&&!demoMode)ghost();
  for(let i=1;i<effects.length;i++)if(effects[i].bond&&effects[i].born<=time&&time-effects[i].born<2.7)bridge(getPos(effects[i-1]),getPos(effects[i]),time-effects[i].born);
  for(const o of effects)summon(o,t);
  spray();
+ if(!viewMode)wander();
  for(let i=traces.length-1;i>=0;i--){
   const q=traces[i],a=1-(time-q.born)/.42;if(a>0)inkPath(q.p,q.e,a,a);else traces.splice(i,1);
  }
  const p=handPath();
- if(p&&p.length)inkPath(I.straighten(I.smooth(p)),lockedSchool());
+ if(p&&p.length)inkPath(I.straighten(I.smooth(p),config.smoothing),lockedSchool());
  const dot=p?.at(-1)||pointerSpot();
  if(dot){
   const e=p?lockedSchool():school;const c=S.colors[e];g.save();g.globalCompositeOperation='lighter';

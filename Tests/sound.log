@@ -1,0 +1,4 @@
+initial running true true false false
+PASS no-user-gesture-required ambient signal, mute and resume
+initial suspended true false true false
+PASS document-user-activation-required ambient signal, mute and resume

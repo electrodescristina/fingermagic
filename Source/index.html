@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>星咏之庭 · ASTRA</title>
+<title>星咏之庭 · 初焰之契 · ASTRA 08</title>
 <style>/*STYLE*/</style>
 </head><body>
 <svg width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -28,32 +28,42 @@
 <video id="video" autoplay playsinline muted hidden></video>
 <canvas id="arena" aria-label="施法画布，按住拖动画线，松开生成阵纹" tabindex="0"></canvas>
 <div class="veil"></div>
+<canvas id="incantation" aria-hidden="true"></canvas>
+<span id="spoken" role="status" aria-live="polite"></span>
+<div id="riteBar" class="hud" hidden>
+ <button id="skipRite">跳过引导<span aria-hidden="true"> ›</span></button>
+ <div id="ways" hidden>
+  <button id="exploreWay" class="emphasis">继续探索</button>
+  <button id="trialWay">星轨试炼 <span aria-hidden="true">›</span></button>
+ </div>
+</div>
 <header class="hud">
  <div class="brand"><svg><use href="#logo"/></svg><span>星咏之庭<small>ASTRAL SANCTUM</small></span></div>
  <nav><button id="free" class="selected">自由绘阵</button><button id="journey">星轨试炼</button><button id="codex"><svg><use href="#bookI"/></svg>星图册</button></nav>
- <div class="tools"><button id="sound" title="开启音效" aria-label="开启音效"><svg><use href="#muteI"/></svg></button><button id="setup" title="手势与画面设置" aria-label="设置"><svg><use href="#cfgI"/></svg></button><button id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#helpI"/></svg></button><button id="full" title="全屏（F）" aria-label="全屏"><svg><use href="#fullI"/></svg></button></div>
+ <div class="tools"><button id="sound" aria-pressed="true" title="静音（M）" aria-label="静音"><svg><use href="#soundI"/></svg></button><button id="setup" title="手势与画面设置" aria-label="设置"><svg><use href="#cfgI"/></svg></button><button id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#helpI"/></svg></button><button id="full" title="全屏（F）" aria-label="全屏"><svg><use href="#fullI"/></svg></button></div>
 </header>
-<div id="trial" hidden class="hud"><span id="goal"></span><div id="steps"></div><small id="task"></small></div>
+<div id="trial"  hidden class="hud"><span id="goal"></span><div id="steps"></div><small id="task"></small></div>
 <div id="schools" class="hud" aria-label="选择元素"></div>
 <div id="tracking" class="hud" hidden>
  <canvas id="mirror" width="384" height="216" aria-label="镜像手势定位预览"></canvas>
  <div id="signals"><span id="penInfo"></span><span id="selInfo"></span></div>
  <div class="meter"><i id="meterVal"></i></div>
- <div id="handButtons"><button id="auto"></button><button id="flip">交换双手</button><button id="solo">单手模式</button></div>
+ <div id="signStrip" hidden></div><div id="handButtons"><button id="auto"></button><button id="flip">交换双手</button><button id="solo">单手模式</button></div>
 </div>
 <div id="caption" class="hud">
  <div id="castTitle"><span id="spellName"></span></div>
+ <div id="whisper" hidden><span id="wispGem">✦</span><span id="wispText" aria-live="polite"></span><button id="follow" hidden>看它成阵 ›</button></div>
  <div id="hint"></div>
 </div>
 <div class="foot hud">
- <div class="actions"><button id="camera" class="emphasis"><svg><use href="#camI"/></svg><span id="camText">开启手势</span></button><button id="demo"><svg><use href="#playI"/></svg><span>演示</span></button></div>
+ <div class="actions"><button id="camera" class="emphasis"><svg><use href="#camI"/></svg><span id="camText">开启摄像头</span></button><button id="demo"><svg><use href="#playI"/></svg><span>演示</span></button></div>
  <div id="chain" aria-label="三相共鸣"></div>
- <div class="tools" id="utils"><button id="undo" title="撤回上一阵（Z）" aria-label="撤回"><svg><use href="#undoI"/></svg></button><button id="clear" title="清空（C）" aria-label="清空"><svg><use href="#trashI"/></svg></button><button id="snapshot" title="保存无界面画面" aria-label="保存画面"><svg><use href="#picI"/></svg></button><button id="hide" title="沉浸模式（H）" aria-label="隐藏界面"><svg><use href="#eyeI"/></svg></button></div>
+ <div class="tools" id="utils"><button id="inspect" title="拆解阵纹" aria-label="拆解阵纹"><svg><use href="#logo"/></svg></button><button id="undo" title="撤回上一阵（Z）" aria-label="撤回"><svg><use href="#undoI"/></svg></button><button id="clear" title="清空（C）" aria-label="清空"><svg><use href="#trashI"/></svg></button><button id="snapshot" title="保存无界面画面" aria-label="保存画面"><svg><use href="#picI"/></svg></button><button id="hide" title="沉浸模式（H）" aria-label="隐藏界面"><svg><use href="#eyeI"/></svg></button></div>
 </div>
 <button id="restore" hidden aria-label="显示界面"><svg><use href="#eyeI"/></svg></button>
 <div id="toast" role="status" hidden></div>
 </main>
-<dialog id="panel"><div id="scroll"><button id="close" aria-label="关闭">×</button><div id="content"></div></div></dialog>
+<dialog id="panel"><button id="close" aria-label="关闭">×</button><div id="scroll"><div id="content"></div></div></dialog>
 <script id="license" type="text/plain">/*LICENSE*/</script>
 <script id="bundle" type="application/json">/*BUNDLE*/</script>
 <script id="plates" type="application/json">/*PLATES*/</script>

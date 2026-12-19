@@ -1,7 +1,17 @@
+PASS looping attract mode, embedded brush font, no camera, discovery or last stroke before activation
+PASS demo entry, guidance switch, slider effects, persistence and reset
 PASS offline file and bundled MediaPipe inference on a blank frame
+PASS restarting guidance preserves the active sigil, school and discoveries
 PASS gallery, controls, horizontal drawing, undo, immersive mode, snapshot
+PASS right hand, fist, fire lock, left hand, pinch, short stroke retry and flip during tutorial
+PASS encouragement, free exploration of lightning and water, replay while live and trial branch
 PASS synthetic dual-hand stream, mirrored assignment and three elements
+PASS mirrored right hand cancels mid-stroke and while idle, release race, no repeated cancel, reselect
 PASS element lock on stroke, forced lock, unlock, role swap, release as vertical lightning
 PASS five-step synthetic calibration and camera shutdown
 PASS single-hand fire selection, brief opening, pinch and release
+PASS cancellation in trials, swapped roles, single right hand, held pinch and opt-out
+PASS camera denied, pointer draw, Escape, chapter jump, scrub, replay, help link
+PASS 3 elements x 4 patterns with 6 distinct frames per transformation
+PASS completion saved and mouse takeover during the opening invitation
 PASS three chapters, retry, final score 1270/1300, 10 discoveries, demo, camera denial recovery
