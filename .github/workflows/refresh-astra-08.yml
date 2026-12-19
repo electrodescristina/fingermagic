@@ -1,0 +1,153 @@
+name: Refresh Astra 08
+on:
+  push:
+    branches: ['release/offline-editions']
+    paths: ['.github/workflows/refresh-astra-08.yml']
+permissions:
+  contents: write
+concurrency: release-astra-08
+jobs:
+  release:
+    if: github.repository == 'electrodescristina/fingermagic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SOURCE: 9ebb1346c99fa16d801c99bcd7a53fb237ec6c48
+    steps:
+      - name: Check out the pinned public source
+        run: |
+          git init build
+          git -C build fetch --depth 1 https://github.com/electrodescristina/fingermagic.git "$SOURCE"
+          git -C build checkout --detach FETCH_HEAD
+          test "$(git -C build rev-parse HEAD)" = "$SOURCE"
+      - name: Restore verified runtime, test gestures and build offline page
+        working-directory: build
+        run: |
+          python3 Source/fetch_assets.py
+          node Tests/check.cjs
+          python3 Source/build.py
+      - name: Validate packaged files
+        shell: python
+        run: |
+          import hashlib, pathlib, zipfile
+          src = pathlib.Path('build')
+          manifest = {"README.md": "9129c35f7369b8be1de35c135cd0989a94d6b42b4703c10bc5a316e72df97c50", "Source/README.md": "ab1acdd9081c5253d3882473ad37e1084afd8b3baeff4c694ef28a5ac55e8313", "Source/assets/LICENSE.txt": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8", "Source/assets/OFL.txt": "37784825d863bab31cdff1f4bfabae5b8d8e9913b91db2064a6b803b2edc92db", "Source/assets/hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1", "Source/assets/ink.woff": "5144aede952aa1662301148ff47fa86ee135336219c38133e461917b62285d51", "Source/assets/plates/000.webp": "731cb866a329c3b4458ed9cdfd5661b6b7851c825d1a0b6123261ee52a3e6338", "Source/assets/plates/001.webp": "c1e67170d6a2e18e65a83715f61d3993e20cbd9934f30dde980415952c09e05c", "Source/assets/plates/002.webp": "5421f5e5e683a5029f08936d337d031feb87739212277356a4ea7c5e27ba3c51", "Source/assets/plates/003.webp": "976d8b55da1b69c1821e64c16eed0dbc2043bc51644524d7feeb57bc67329ca8", "Source/assets/plates/011.webp": "bc0ba3c7e6a22ed9bd1871c2d8898d49d1b94c84e7218aa728672db6088473e1", "Source/assets/plates/021.webp": "cc1aff07159b7b391062dc63f6745e4d3d5fe45139240dbeea02b0c2035a62af", "Source/assets/plates/100.webp": "68db8f66dc5769cfdf36b2dbfd65083cbcf9e7e3ddd015a479d35193f44c621b", "Source/assets/plates/101.webp": "be6e8e7dfa0cc9bc85cb2415c39697623d1f990a4386d417cf0d3f9f41d3319f", "Source/assets/plates/102.webp": "c34629c634dbb03b0ac5f93478309d0e2b932c5653068d9a62d9de3b2dadbb38", "Source/assets/plates/103.webp": "4685c5816cfbf6e727137ad7f72cfb386890a641c39699b6dc3bd69840f27f70", "Source/assets/plates/111.webp": "4b79330080de0380767e283b1f44f0e2bd2e647c12f491c5e51554b2bdbc6868", "Source/assets/plates/121.webp": "652edd8abd46be221b6cca2001a5dec93e52181c3072ec334cbfbc0b2f97a254", "Source/assets/plates/200.webp": "794d2cc95eb130734fd0cefbf1dc0c430bb2e9fdb8af10486e0f58c6964f2eaa", "Source/assets/plates/201.webp": "37f36376a8702775bc717a094e839b606b8c7957f8a1d20c5af488bc2dd6ab83", "Source/assets/plates/202.webp": "1f55331996494b3bbe12151c7f1ab53516f5b2bff37571cc05cab2a9f5acb2a9", "Source/assets/plates/203.webp": "bbc425ced5b4f5e30f9c89d73fdd3ed4e6645c87ac131f448aba0b27d9a17b71", "Source/assets/plates/211.webp": "57ed736591200a736e37269fd1f645141d27c41b298b09e42320626a831f0823", "Source/assets/plates/221.webp": "cb2ac58771e1244d1bacfb903a8cddc5e40ad5b04dbfe401d7197c5af3dcfad1", "Source/assets/plates/300.webp": "64ff0a80f445c88587f9296a1c3fb29ff4f442f040bc8455a1bdce859a723dc8", "Source/assets/plates/301.webp": "b07425798acea744c9aedccf29170656a2b5f9eeaa16ddfe7ac6a77a2b7b93ec", "Source/assets/plates/302.webp": "6e490b5aca25743fe56904fccc1d6bf8b23c4a4cbead154282d740965a1ebc53", "Source/assets/plates/303.webp": "a64210092391c92b6fe13dbbb6fd02c84fbb756381702c7e590d9ced613f98f2", "Source/assets/sky.png": "7bd8996b3ed1e5ef6a1fe8c0e3c9c131cc45b8890fe58122f74afd7d2b30e18e", "Source/assets/vision_bundle.cjs": "52b84244bb64fd460faf89e0fa24711bafd32cfd26e830e574d0fc67bdad7ab7", "Source/assets/vision_wasm_internal.js": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c", "Source/assets/vision_wasm_internal.wasm": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc", "Source/assets/来源与版本.txt": "f17d75a9bbfbf7b0992baa57374e0aaecafe1b1a809ffe14dc79d32991c0b051", "Source/audio.js": "704a3d324ba7cb44a407d7b8f89053c453276f681463e2dc0ce342c8e64a0136", "Source/bake.py": "8ce5209462a05768cdff6a82bcda7ad41fe4310f5c9d920faf44782e735a2d28", "Source/build.py": "d7ef85ebddb9ef5c73facb23ee63d502bad3a98965ad749723c54f3c9f00a565", "Source/camera.js": "7c0f6c65ce3639d74f0c3086ba746e441999b383808be8c14bc2afc3034e5a97", "Source/explore.js": "4165451ebd4eb7c51494851e0628366e2d4abd3f05c994db48ac6417a1a8edf7", "Source/fetch_assets.py": "7f5e275c94a5b379f373e3bbc836d7f25e993aaf59f5dc12461b93ad1f4d1acd", "Source/index.html": "64d576ca2a38a1276d84db65c6420be01a63712eb86e7f52e6f7fa6894a4eb7c", "Source/input.js": "2065fe6a722fc27af6adb3f29c6e57febb15026bf9f4808d9de8adac07ec6a2f", "Source/main.js": "027cbd8871c58e81756201477ec723c11da92861e905c4c1889325d2f9412663", "Source/panel.js": "152ee5b81cc07dde8f7af0022ab9338d67d08e2a07d2261844573a4fe35cfa96", "Source/rite.js": "826ce4fd8682bc8457f3cb5584ed1f3cfea54e1445c989dc4e24108d103b9583", "Source/scene.js": "c6297df9ca3a2456b2b78b7b25d44cffc4ce835bf43be51f5aab80ea4f1d9c4e", "Source/sigil.js": "dbcca0d4c2b86122f3c9276c5d691a2c46df9434ac38adf6553e344dca91f494", "Source/studio.js": "523649023a15006410675ec6698f9ce5cb88c88d119fd6f5b5f995deea89b381", "Source/style.css": "67387cbb2f91ca744b9eead2028f498156b2c008bada41f79a450c4166353146", "Source/unfold.js": "8a791229d0a8f92caabd9d8907db385567ecaf097439aa4c7e4f2e1ed57208c1", "Source/vision.js": "c04fabd341d7a53c48dfd72673ca0839821638b0735ff42f537e19f83827892c", "Tests/algorithm.log": "0d6be0851f1180f2b76dfff59b2977a7ea19cf7398db1ef4d59dcf4cda15c950", "Tests/browser.log": "19f1d773647a803caa6fb9410de818dea93379c11bce0a0cdc3676800285fd43", "Tests/browser.py": "6fa5c0e665667c7df436e59d531ee37e72c73a9773566dbaa9c2eb347338e525", "Tests/check.cjs": "b53d2e2534829622964a14600ae8ea82c99dab0bc5c1a892151574ef93ec7562", "Tests/sound.log": "3a22e5df7596ff2edca57f9091f3871bf4cc9d7cea170adec193583db8dd1382", "Tests/sound.py": "6c5a860a329cbdddfb5e39c89a461b3b280b1224c3c11dd2c23337df9de6d475", "Tests/测试说明.txt": "e29de9eb4987fc6951fdff138a15cdebf614cd76d40b4b3a6c75e2ffd562eaa8", "先读我.txt": "6dd77faf32d2f0beb23cac5f8b7c02dec4eabdccb71510d538aea6bf7a07a836"}
+          html = (src/'Astra-08.html').read_bytes()
+          assert len(html) > 20000000 and b'/*BUNDLE*/' not in html
+          assert hashlib.sha256(html).hexdigest() == '5bc870e6a3c68e1c73e509106092be61ed8758c6907a4e320a9109b56583acc5'
+          pathlib.Path('Astra-08.html').write_bytes(html)
+          with zipfile.ZipFile('FingerMagic-Astra-08.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for f, expected in manifest.items():
+                  data = (src/f).read_bytes()
+                  assert hashlib.sha256(data).hexdigest()==expected,f
+                  z.writestr(zipfile.ZipInfo('Astra-08/'+f,(2026,12,19,0,0,0)),data,compress_type=zipfile.ZIP_DEFLATED)
+              z.writestr(zipfile.ZipInfo('Astra-08/Astra-08.html',(2026,12,19,0,0,0)),html,compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile('FingerMagic-Astra-08.zip') as z:
+              assert z.testzip() is None
+          notes = '**[下载单文件游戏](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/Astra-08.html)**\u3000·\u3000[下载完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/FingerMagic-Astra-08.zip)\n\n用新版 Edge 或 Chrome 打开下载好的 HTML，即可进入星庭。之前下载过的玩家请重新下载文件，无需手动清空浏览器设置。\n\n### 本次修复\n\n- 每次进入都能看到开场引导，轻点画布不会跳过。完成或跳过后，当次游戏可在问号菜单重温。\n- 浏览器允许时自动播放。若出现「轻触播放音乐」，直接点画面、播放键或「开启摄像头」就能听到声音。按 M 可以静音或恢复。\n- 摄像头默认只在镜像小窗预览，星空依然保留。实景背景需在齿轮菜单主动开启，关闭相机后会自动恢复星空。\n\n### 在星空下画出第一道阵纹\n\n- 开场会自动演示。书法字在星光里浮现，随手势缓缓散落。点「开启摄像头」，跟着光点完成第一笔。也能用鼠标或触屏直接画。\n- 默认右手选系，握拳唤火、张掌唤水、比耶唤雷。左手捏住拇指和食指移动，松开成阵。\n- 中途想换一笔，右手从掌心翻到手背朝向镜头，停约四分之一秒，即可取消选系和未完成的线。\n- 右下角的星形按钮能回看一笔如何变成法阵。齿轮可以调节识别灵敏度和线条平滑度。问号可以重温引导。\n\n摄像头画面在本机处理。完整离线包包含游戏、源码、模型、美术、字体许可及测试。GitHub 自动生成的 Source code 压缩包供开发使用，首次构建需联网下载模型和运行库。\n'
+          notes += '\n\n<details><summary>SHA-256</summary>\n\n~~~text\n'
+          for f in ['Astra-08.html','FingerMagic-Astra-08.zip']:
+              notes += hashlib.sha256(pathlib.Path(f).read_bytes()).hexdigest()+'  '+f+'\n'
+          pathlib.Path('release.md').write_text(notes+'~~~\n</details>\n', encoding='utf-8')
+      - name: Verify and replace only the two original Astra 08 downloads
+        shell: python
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: electrodescristina/fingermagic
+        run: |
+          import hashlib, json, os, pathlib, shutil, subprocess
+          from pathlib import Path
+          sha = os.environ['SOURCE']
+          tag = 'astra-08'
+          repo = 'repos/electrodescristina/fingermagic/'
+          old_head = '740f1f6d5bf0a4baa41bb913c3fdb7f4387ab675'
+          expected = {
+              'Astra-08.html':'156c638e4ab566ce09cd778fbd4a27c7df60692101e539cf0cf85063188b2697',
+              'FingerMagic-Astra-08.zip':'757f8b6bb3ed6dab51ee0517bdbbc7c58a098c04ba25ad56d51aef0631ac85dc'
+          }
+          def gh(*args, data=None):
+              return subprocess.check_output(['gh', *args], input=data)
+          def api(path, method='GET', **fields):
+              args=['api',repo+path,'--method',method]
+              if fields:
+                  args += ['--input','-']
+              raw=gh(*args,data=json.dumps(fields).encode() if fields else None)
+              return json.loads(raw) if raw else None
+          def release():
+              result=api('releases/tags/'+tag)
+              assert result['tag_name']==tag and not result.get('immutable') and not result['draft']
+              return result
+          def tag_head():
+              obj=api('git/ref/tags/'+tag)['object']
+              assert obj['type']=='commit'
+              return obj['sha']
+          def assets(r):
+              return {a['name']:a['id'] for a in r['assets']}
+          def asset(aid):
+              return 'releases/assets/'+str(aid)
+          def rename(aid,name):
+              assert api(asset(aid),'PATCH',name=name)['name']==name
+          def digest(aid):
+              data=gh('api',repo+asset(aid),'-H','Accept: application/octet-stream')
+              return hashlib.sha256(data).hexdigest()
+          original=release()
+          rid=original['id']
+          before=assets(original)
+          assert tag_head()==old_head and api('git/ref/heads/astra/08')['object']['sha']==sha
+          assert api('git/commits/'+sha)['parents'][0]['sha']==old_head
+          suffix=sha[:10]
+          staged={n:'candidate-'+suffix+'-'+n for n in expected}
+          backup={n:'previous-'+suffix+'-'+n for n in expected}
+          new_hash={n:hashlib.sha256(Path(n).read_bytes()).hexdigest() for n in expected}
+          for n in expected:
+              assert n in before and staged[n] not in before and backup[n] not in before
+              assert digest(before[n])==expected[n], 'Release asset has changed: '+n
+              shutil.copyfile(n,staged[n])
+          print('Verified previous release',rid,original['html_url'],flush=True)
+          gh('release','upload',tag,*staged.values())
+          current=assets(release())
+          candidates={n:current[staged[n]] for n in expected}
+          for n in expected:
+              assert current[n]==before[n] and digest(candidates[n])==new_hash[n]
+          print('Both candidate downloads verified',flush=True)
+          assert tag_head()==old_head
+          try:
+              for n in expected:
+                  rename(before[n],backup[n])
+                  rename(candidates[n],n)
+              final=release()
+              assert final['id']==rid
+              for n in expected:
+                  assert assets(final)[n]==candidates[n]
+                  a=next(a for a in final['assets'] if a['id']==candidates[n])
+                  assert a['browser_download_url']==next(o['browser_download_url'] for o in original['assets'] if o['name']==n)
+              gh('release','download',tag,'--dir','verify','--pattern','Astra-08.html','--pattern','FingerMagic-Astra-08.zip')
+              for n in expected:
+                  assert Path(n).read_bytes()==(Path('verify')/n).read_bytes()
+                  print('Verified download',n,new_hash[n],flush=True)
+              assert tag_head()==old_head
+              api('git/refs/tags/'+tag,'PATCH',sha=sha,force=False)
+          except Exception:
+              if tag_head()==old_head:
+                  now=assets(release())
+                  for n in expected:
+                      if now.get(n)==candidates[n]:
+                          rename(candidates[n],staged[n])
+                      if now.get(backup[n])==before[n]:
+                          rename(before[n],n)
+                  assert assets(release()).items()>=before.items()
+                  for n in expected:
+                      api(asset(candidates[n]),'DELETE')
+              raise
+          assert tag_head()==sha
+          api('releases/'+str(rid),'PATCH',body=Path('release.md').read_text())
+          ready=release()
+          assert ready['id']==rid
+          for n in expected:
+              assert assets(ready)[n]==candidates[n] and assets(ready)[backup[n]]==before[n]
+              api(asset(before[n]),'DELETE')
+          done=release()
+          assert done['id']==rid and assets(done)==dict(before,**candidates)
+          print('Verified in-place update',rid,done['html_url'],tag_head(),flush=True)
+          for a in done['assets']:
+              print('Public asset',a['browser_download_url'],a.get('digest'),flush=True)
