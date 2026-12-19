@@ -33,7 +33,7 @@ function displayHelp(){
  <div class="btns"><button id="toOptions">手势设置</button><button id="watch">看演示</button><button class="major" id="practice">开始试炼</button></div>`);
   const sync=()=>{
   $('learn').setAttribute('aria-checked',String(wisp.enabled));
-  setText('learnDesc',wisp.enabled?'每次打开都会出现引导。跟着星光学会第一笔，也能随时跳过。完成后可以直接选试炼，或保持比耶手势继续探索。':'本次引导已关闭，下次打开会恢复。重新体验只重置提示，不影响画布、图鉴和校准。');
+  setText('learnDesc',wisp.enabled?'每次打开都会出现引导。跟着星光学会第一笔，也能随时跳过。完成后用左手食指移向选项，亮起时捏合确认。单手模式用当前这只手，也可以直接点击。':'本次引导已关闭，下次打开会恢复。重新体验只重置提示，不影响画布、图鉴和校准。');
  };
  sync();
  $('learn').onclick=()=>{setWisps(!wisp.enabled);if(wisp.enabled)reprise();sync()};
@@ -166,7 +166,11 @@ $('free').onclick=()=>{if(rite.step)skipRite();if(run||demoMode)setMode(false)};
 $('journey').onclick=()=>{wake();setMode(true)};
 $('demo').onclick=()=>{wake();startDemo()};
 $('hide').onclick=()=>setImmersive(true);$('restore').onclick=()=>setImmersive(false);
-$('sound').onclick=switchSound;$('full').onclick=fullscreen;
+// The audio clock can start between pointerdown and click. Honor the intent at press time.
+let startingScore=false;
+$('sound').onpointerdown=()=>{startingScore=sound.on&&!playing();if(startingScore)wake()};
+$('sound').onpointercancel=()=>{startingScore=false};
+$('sound').onclick=ev=>{const start=ev.detail!==0&&startingScore;startingScore=false;switchSound(start)};$('full').onclick=fullscreen;
 $('undo').onclick=undo;
 $('clear').onclick=()=>{leaveRite();if(demoMode)endDemo();clearStage();if(run&&!run.pending)showQuest()};
 $('snapshot').onclick=snapshot;
@@ -176,7 +180,7 @@ function unlockScore(ev){
  if(!sound.on||playing()||ev.target?.closest?.('#sound')||ev.key?.toLowerCase()==='m')return;
  wake()
 }
-for(const name of ['pointerdown','touchend','keydown','click']){
+for(const name of ['pointerdown','pointerup','touchend','keydown','click']){
  document.addEventListener(name,unlockScore,{capture:true,passive:true})
 }
 window.addEventListener('keydown',ev=>{
@@ -193,11 +197,13 @@ window.addEventListener('keydown',ev=>{
  else if(k==='c')$('clear').click();
  else if(k==='?')displayHelp()
 });
-window.addEventListener('resize',()=>{layout();if(ready)render()});
+window.addEventListener('resize',()=>{if(rite.step==='welcome')resetChoice();layout();if(ready)render()});
 document.addEventListener('visibilitychange',()=>{
  previousClock=null;lastAnimation=performance.now();manual=null;pendingPen=null;resetInput();
  if(document.hidden){if(sound.ready)sound.ctx.suspend().catch(()=>{});syncSound()}else if(ready&&sound.on)wake()
 });
 window.addEventListener('pageshow',()=>{if(ready)wake()});
 window.addEventListener('pagehide',stopCamera);
+// Music does not wait for the art, fonts or camera engine.
+wake();
 const sceneLoaded=Promise.all([document.fonts.load('44px AstraBrush','魔法师').catch(()=>{}),S.preload(),$('sky').decode().catch(()=>{})]).then(startScene);

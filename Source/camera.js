@@ -35,6 +35,7 @@ function syncCameraUI(){
  setText('solo',config.single?'切回双手':'单手模式');
 }
 function resetInput(){
+ if(rite.step==='welcome')resetChoice();
  hands.reset();vote.reset();pen.reset();turn.reset();turning=false;lastHands={};
  lastChosenAt=-Infinity;
 }
@@ -67,7 +68,7 @@ function mirrorView(cv,group){
  c.font='bold '+Math.round(16*w/384)+'px sans-serif';c.textBaseline='middle';
  function tag(label,x,col){c.fillStyle='#060d21bc';c.fillRect(x,7,53*k+19,28*k+11);c.fillStyle=col;c.fillText(label,x+6,k*14+13)}
  if(!config.single){
-  const who=role=>role==='pen'?'画笔':'选系';
+  const who=role=>rite.step==='welcome'?((role==='pen')!==config.swap?'选择':'右手'):role==='pen'?'画笔':'选系';
   const l=r=>group[r]?.pos.x<.5;
   const lx=group.pen&&group.select?(group.pen.pos.x<group.select.pos.x?'pen':'select'):null;
   const leftRole=lx||(group.pen?(l('pen')?'pen':'select'):group.select?(l('select')?'select':'pen'):config.swap?'select':'pen');
@@ -82,6 +83,17 @@ function processHands(raw,t){
  if(fit)calibrateFrame(pick,h,t);
  else if(paused&&studio)studioFrame(pick,h,t);
 
+ else if(!paused&&!demoMode&&!run&&!document.hidden&&rite.step==='welcome'){
+  const left=menuHand(r);
+  chooseByHand(left,t);
+  if(config.show)mirrorView($('mirror'),r);
+  if(rite.step==='welcome'){
+   setText('penInfo',!left?(config.single?'请抬手':'请抬左手'):!choice.open?'先分开两指':choice.press?'捏合中':choice.focus?'捏合确认':'移动食指');
+   setText('selInfo',choice.focus==='trialWay'?'星轨试炼':choice.focus?'继续探索':'选择旅途');
+   $('meterVal').style.width=(choice.press?100*clamp((t-choice.press.at)/(146-34*I.response(config).k)):choice.focus?100:0)+'%';
+  }
+  return
+ }
  else if(!paused&&!demoMode&&!run?.pending&&!document.hidden){
   const right=config.single||config.swap?h:r.select;
   const status=config.flipCancel!==false?turn.step(right,t):'pass';
@@ -138,7 +150,7 @@ async function startCamera(){
  if(!ready){wake();await sceneLoaded}
  if(cam.live||cam.loading){stopCamera();return}
  if(demoMode)endDemo();
- wake();if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){toast('请用 Edge 或 Chrome 打开下载后的文件，或通过 HTTPS 访问',5600);return}
+ removeIntro();wake();if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){toast('请用 Edge 或 Chrome 打开下载后的文件，或通过 HTTPS 访问',5600);return}
  const token=++cam.token;cam.loading=true;if(canTeach())enterRite('opening');syncCameraUI();hint();
  try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user',frameRate:{ideal:30}},audio:false});

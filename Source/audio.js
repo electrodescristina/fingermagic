@@ -17,9 +17,11 @@ class Chimes{
       this.started=true;
       dest.gain.cancelScheduledValues(c.currentTime);
       dest.gain.setValueAtTime(0,c.currentTime);
-      dest.gain.linearRampToValueAtTime(.52,c.currentTime+.65);
-      this.note(523.25,c.currentTime,.12,2.15,.08);
-      this.note(783.99,c.currentTime+.21,.065,2.38,.12);
+      const t=c.currentTime;
+      dest.gain.linearRampToValueAtTime(.52,t+.19);
+      this.note(523.25,t,.155,3.18,.15);
+      this.note(783.99,t+.24,.095,3.44,.16);
+      this.note(987.77,t+.58,.044,3.7,.19);
       this.ambient();
       this.id=setInterval(()=>{if(!document.hidden&&this.on&&c.state==='running')this.ambient()},7600)
      }
@@ -32,17 +34,22 @@ class Chimes{
   }catch{this.on=false}
  }
  get now(){return this.ctx?.currentTime||0}
- note(f,t,amplitude,duration,attack=.02,bend=1,type='sine'){
+ note(f,t,amplitude,duration,attack=.02,bend=1,type='sine',hold=0){
   if(!this.ready||!this.on||(!this.offline&&(document.hidden||this.ctx.state!=='running')))return;
   const c=this.ctx,n=c.createOscillator(),a=c.createGain();
   n.type=type;n.frequency.setValueAtTime(f,t);n.frequency.exponentialRampToValueAtTime(Math.max(1,f*bend),t+duration);
-  a.gain.setValueAtTime(.00001,t);a.gain.exponentialRampToValueAtTime(amplitude,t+attack);a.gain.exponentialRampToValueAtTime(.00001,t+duration);
+  a.gain.setValueAtTime(.00001,t);a.gain.exponentialRampToValueAtTime(amplitude,t+attack);
+  if(hold)a.gain.exponentialRampToValueAtTime(amplitude*.62,t+attack+hold);
+  a.gain.exponentialRampToValueAtTime(.00001,t+duration);
   n.connect(a);a.connect(this.out);a.connect(this.tail);n.start(t);n.stop(t+duration+.02)
  }
  ambient(t=this.now){
   const root=[110,82.407,87.307,97.999][this.chord||0];this.chord=((this.chord||0)+1)%4;
-  [1,2,3,4.5].forEach((k,i)=>this.note(root*k,t+i*.24,.046/(i+1),10,2.4,.998+i*.001));
-  [440,659.255,880,783.991].forEach((f,i)=>this.note(f,t+1.24*i+.9,.019,3.8,.15))
+  // Sustained pads with a five-note answer, audible even without an on-screen spell.
+  [1,2,3,4.5].forEach((k,i)=>this.note(root*k,t+i*.18,.095/(1+i*.58),12.2,1.65,.998+i*.001,'sine',5.6));
+  const melody=[[440,659.25,880,783.99,659.25],[493.88,659.25,739.99,587.33,493.88],
+    [523.25,783.99,880,659.25,523.25],[392,587.33,783.99,739.99,587.33]][(this.chord+3)%4];
+  melody.forEach((f,i)=>this.note(f,t+[1.02,2.38,3.95,4.77,6.17][i],.058,4.9,.19,1,'sine',.43))
  }
  select(e,t=this.now){const f=[440,587.33,659.25,880][e];this.note(f,t,.105,1.18);this.note(f*2,t+.06,.031,.82)}
  draw(e,t=this.now){this.note([146.83,220,261.63][e],t,.085,.87,.19,1.5)}

@@ -11,14 +11,11 @@ with sync_playwright() as pw:
  p.goto(game.resolve().as_uri())
  p.wait_for_function('ready')
  assert p.locator('.school').count()==3
- assert p.evaluate("!cam.live&&!cam.loading&&!run&&!panel.open&&wisp.enabled&&demoMode&&autoReel&&rite.step==='invite'")
- assert p.evaluate('''()=>{
-  const before=events.length;
-  for(let j=0;j<=435;j++){time=j/20;reel()}
-  const a=events.slice(before).filter(e=>e.source==='demo');
-  return a.length===4&&demoMode&&demoIndex===0&&!cam.live&&!seen.size&&!lastImprint&&rite.step==='invite'&&document.fonts.check('44px AstraBrush','魔法师');
- }''')
- print('PASS looping attract mode, embedded brush font, no camera, discovery or last stroke before activation',flush=True)
+ assert p.evaluate("!cam.live&&!cam.loading&&!run&&!panel.open&&wisp.enabled&&!demoMode&&rite.step==='invite'")
+ p.wait_for_function("time>.65")
+ assert p.evaluate("""()=>!demoMode&&effects.length===1&&effects[0].intro&&!seen.size&&!lastImprint&&rite.step==='invite'
+ &&document.fonts.check('44px AstraBrush','魔法师')&&$('sound').querySelector('use').getAttribute('href')==='#soundI'""")
+ print('PASS opening seal and invitation, speaker, no automatic demo, camera, discovery or last stroke',flush=True)
  p.click('#help');p.click('#learn')
  assert p.locator('#learn').get_attribute('aria-checked')=='false'
  p.click('#close')
@@ -28,10 +25,10 @@ with sync_playwright() as pw:
   p.locator('#'+k).evaluate("(el,n)=>{el.value=n;el.dispatchEvent(new Event('input'))}",num)
  assert p.evaluate("config.sensitivity===83 && config.smoothing===91 && I.response(config).delay<150")
  p.click('#close');p.reload();p.wait_for_function('ready')
- assert p.evaluate("wisp.enabled && demoMode && rite.step==='invite' && config.sensitivity===83 && config.smoothing===91")
+ assert p.evaluate("wisp.enabled && !demoMode && rite.step==='invite' && config.sensitivity===83 && config.smoothing===91")
  p.click('#setup');p.click('#padReset');p.click('#close')
  assert p.evaluate("config.sensitivity===50&&config.smoothing===50")
- print('PASS demo entry, guidance switch, slider effects, persistence and reset',flush=True)
+ print('PASS manual demo only, guidance switch, slider effects, persistence and reset',flush=True)
  assert p.evaluate("""async()=>{const d=new Detector();await d.ready;const r=await d.detect(await createImageBitmap(S.cv(640,360)),42);d.close();return r.hands.length===0}""")
  print('PASS offline file and bundled MediaPipe inference on a blank frame',flush=True)
  p.click('#codex');assert p.locator('.plate').count()==9
@@ -52,7 +49,7 @@ with sync_playwright() as pw:
  const camCanvas=document.createElement('canvas');camCanvas.width=640;camCanvas.height=360;
  const src=camCanvas.captureStream(30),c=camCanvas.getContext('2d');
  setInterval(()=>c.fillRect(2,2,3,3),32);navigator.mediaDevices.getUserMedia=async()=>src;
- window.leftOn=false;window.rightOn=false;window.backFacing=false;window.sel=1;window.yTip=102;window.penUp=true;
+ window.leftOn=false;window.rightOn=false;window.backFacing=false;window.sel=1;window.penX=176;window.yTip=102;window.penUp=true;
  window.hand=(x,ord,pen)=>{
   const bits=['0000','1111','1100'][ord];
   const point=(u,v)=>({x:(x+u)/640,y:v/360});
@@ -71,7 +68,7 @@ with sync_playwright() as pw:
  Detector.prototype.send=async function(msg){
   if(msg.assets)return {ready:true};
   msg.bitmap.close();
-  const refs=[];if(leftOn)refs.push(hand(176,1,true));if(rightOn)refs.push(hand(470,sel,false));
+  const refs=[];if(leftOn)refs.push(hand(penX,1,true));if(rightOn)refs.push(hand(470,sel,false));
   return {hands:Math.random()<.5?refs:refs.reverse(),ms:1}
  }
  }""")
@@ -99,7 +96,25 @@ with sync_playwright() as pw:
   p.wait_for_function("rite.step==='welcome'&&lastImprint?.e===0&&!$('ways').hidden")
   assert p.evaluate("wisp.taught && rite.held===effects.at(-1) && !run")
  finish_rite()
- p.click('#exploreWay');p.evaluate('sel=2')
+ def point_to(button):
+  p.evaluate("""id=>{const b=$(id).getBoundingClientRect();
+   penX=640*(.31+((b.left+b.width*.5)/W-.5)/1.42);
+   yTip=360*(.10+((b.top+b.height*.5)/H-.10)/1.62)}""",button)
+  p.wait_for_function("choice.focus==='"+button+"'&&elapsedRite()>2.5&&!wayStar.hidden")
+  assert p.locator('#'+button).evaluate("b=>b.classList.contains('aimed')")
+  if os.getenv('CAPTURE'):p.screenshot(path=str(Path(os.environ['CAPTURE'])/(button+'.jpg')),quality=88)
+ def pinch_way(button):
+  count=p.evaluate("events.filter(e=>e.event==='cast').length")
+  p.evaluate('penUp=false;yTip+=28')
+  p.wait_for_function("rite.step!=='welcome'")
+  p.wait_for_timeout(420)
+  assert p.evaluate("pen.state==='idle' && needsOpen && wayStar.hidden && events.filter(e=>e.event==='cast').length==="+str(count))
+  assert p.evaluate("events.at(-1).choice==='"+button+"'||events.some(e=>e.event==='menu-pinch'&&e.choice==='"+button+"')")
+  p.evaluate('penUp=true;penX=176;yTip=102')
+  p.wait_for_function("!needsOpen&&pen.ready")
+ point_to('exploreWay');pinch_way('exploreWay')
+ assert p.evaluate("rite.step==='elements'&&!run")
+ p.evaluate('sel=2')
  p.wait_for_function("rite.step==='elements'&&school===2&&rite.found===4")
  p.evaluate('sel=1')
  p.wait_for_function('rite.found===6&&school===1')
@@ -109,11 +124,11 @@ with sync_playwright() as pw:
  p.wait_for_function("rite.step==='pinch'&&pen.ready&&school===0")
  assert p.evaluate('seen.size')==old
  finish_rite()
- p.click('#trialWay');assert p.evaluate("run.level===0&&run.score===0&&!rite.step")
+ point_to('trialWay');pinch_way('trialWay');assert p.evaluate("run.level===0&&run.score===0&&!rite.step")
  p.click('#free')
  p.evaluate("sel=0;yTip=102")
  p.wait_for_function("cam.live && pen.ready && school===0")
- print('PASS encouragement, free exploration of lightning and water, replay while live and trial branch',flush=True)
+ print('PASS left-hand aiming, two pinch choices and release lock, free exploration of lightning and water, replay while live and trial branch',flush=True)
  p.evaluate("events.length=0")
  for i in [1,0,2]:
   p.evaluate('sel='+str(i));p.wait_for_function('school==='+str(i))
@@ -275,7 +290,7 @@ with sync_playwright() as pw:
  }""")
  print('PASS 3 elements x 4 patterns with 6 distinct frames per transformation',flush=True)
  p.reload();p.wait_for_function('ready')
- assert p.evaluate("demoMode && !wisp.taught && rite.step==='invite' && !cam.live")
+ assert p.evaluate("!demoMode && !wisp.taught && rite.step==='invite' && !cam.live")
  p.click('#help');p.click('#againGuide');assert p.evaluate("rite.step==='invite'")
  p.mouse.move(350,310);p.mouse.down();p.mouse.move(700,311,steps=10);p.mouse.up()
  assert p.evaluate("!demoMode&&!rite.step&&!cam.live&&lastImprint.form===0")

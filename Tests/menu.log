@@ -1,0 +1,5 @@
+PASS 1120 720 normal unarmed / between buttons / brief pinch / hand loss / ID change / retarget / confirmation
+PASS 390 844 swap unarmed / between buttons / brief pinch / hand loss / ID change / retarget / confirmation
+PASS 800 390 single unarmed / between buttons / brief pinch / hand loss / ID change / retarget / confirmation
+PASS 360 640 normal unarmed / between buttons / brief pinch / hand loss / ID change / retarget / confirmation
+PASS direct pointer selection for both menu items

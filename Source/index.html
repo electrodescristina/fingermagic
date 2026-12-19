@@ -33,14 +33,20 @@
 <div id="riteBar" class="hud" hidden>
  <button id="skipRite">跳过引导<span aria-hidden="true"> ›</span></button>
  <div id="ways" hidden>
-  <button id="exploreWay" class="emphasis">继续探索</button>
+  <button id="exploreWay">继续探索</button>
   <button id="trialWay">星轨试炼 <span aria-hidden="true">›</span></button>
  </div>
+</div>
+<div id="wayStar" aria-hidden="true" hidden>
+ <svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="20"/>
+  <circle id="wayArc" cx="26" cy="26" r="20" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 26 26)"/>
+  <path d="M26 13Q27 25 39 26Q27 27 26 39Q25 27 13 26Q25 25 26 13Z"/>
+ </svg>
 </div>
 <header class="hud">
  <div class="brand"><svg><use href="#logo"/></svg><span>星咏之庭<small>ASTRAL SANCTUM</small></span></div>
  <nav><button id="free" class="selected">自由绘阵</button><button id="journey">星轨试炼</button><button id="codex"><svg><use href="#bookI"/></svg>星图册</button></nav>
- <div class="tools"><button id="sound" aria-pressed="false" title="播放音乐" aria-label="播放音乐"><svg><use href="#playI"/></svg></button><button id="setup" title="手势与画面设置" aria-label="设置"><svg><use href="#cfgI"/></svg></button><button id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#helpI"/></svg></button><button id="full" title="全屏（F）" aria-label="全屏"><svg><use href="#fullI"/></svg></button></div>
+ <div class="tools"><button id="sound" aria-pressed="false" title="播放音乐" aria-label="播放音乐"><svg><use href="#soundI"/></svg></button><button id="setup" title="手势与画面设置" aria-label="设置"><svg><use href="#cfgI"/></svg></button><button id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#helpI"/></svg></button><button id="full" title="全屏（F）" aria-label="全屏"><svg><use href="#fullI"/></svg></button></div>
 </header>
 <div id="trial"  hidden class="hud"><span id="goal"></span><div id="steps"></div><small id="task"></small></div>
 <div id="schools" class="hud" aria-label="选择元素"></div>

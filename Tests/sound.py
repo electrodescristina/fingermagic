@@ -24,7 +24,7 @@ with sync_playwright() as pw:
      clearInterval(check);
      window.testNode=sound.ctx.createAnalyser();sound.out.connect(testNode);
      window.level=()=>{const data=new Float32Array(testNode.fftSize);testNode.getFloatTimeDomainData(data);return Math.max(...data.map(Math.abs))};
-     setTimeout(()=>console.log('initial',sound.ctx.state,sound.on,!!sound.started,level()>.0001,navigator.userActivation.hasBeenActive,$('sound').getAttribute('aria-pressed'),$('sound').dataset.audio,rite.step,rite.last?.[0]?.alpha>.12,config.real),950);
+     setTimeout(()=>console.log('initial',sound.ctx.state,sound.on,!!sound.started,level()>.0001,navigator.userActivation.hasBeenActive,$('sound').getAttribute('aria-pressed'),$('sound').dataset.audio,rite.step,rite.last?.[0]?.alpha>.12,config.real,$('sound').querySelector('use').getAttribute('href'),demoMode),950);
     },50)
    })""")
    # Observe the initial state without evaluate(), which could grant activation.
@@ -35,9 +35,9 @@ with sync_playwright() as pw:
    if os.getenv('CAPTURE') and first in ('touch','sound'):
     page.screenshot(path=str(Path(os.environ['CAPTURE'])/(first+'.jpg')),quality=83)
    if first=='auto':
-    assert state=='initial running true true true false true playing invite true false'
+    assert state=='initial running true true true false true playing invite true false #soundI false'
    else:
-    assert state=='initial suspended true false false false false waiting invite true false'
+    assert state=='initial suspended true false false false false waiting invite true false #soundI false'
     if first=='canvas':page.mouse.click(531,356)
     elif first=='touch':page.touchscreen.tap(195,370)
     elif first=='m':page.keyboard.press('m')
@@ -58,11 +58,11 @@ with sync_playwright() as pw:
     page.click('#camera')
     print('PASS synthetic green stream, real detector, preview only, opt-in, stop, reopen with sky',flush=True)
    else:
-    assert page.evaluate("!cam.live && demoMode && !manual && rite.step==='invite'")
+    assert page.evaluate("!cam.live && !demoMode && !manual && rite.step==='invite'")
    page.keyboard.press('m')
    page.wait_for_function("!sound.on && sound.out.gain.value<.0001 && level()<.0002")
    page.click('#help');page.click('#close')
-   assert page.evaluate("!sound.on && $('sound').dataset.audio==='muted' && level()<.0002")
+   assert page.evaluate("!sound.on && $('sound').querySelector('use').getAttribute('href')==='#muteI' && $('sound').dataset.audio==='muted' && level()<.0002")
    page.click('#sound')
    page.wait_for_function("sound.on && level()>.0001 && $('sound').dataset.audio==='playing'")
    assert not errors,errors

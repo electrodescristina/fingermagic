@@ -37,10 +37,10 @@ function syncSound(){
  const next=active?'playing':waiting?'waiting':'muted';
  if(button.dataset.audio===next)return;
  button.dataset.audio=next;
- button.innerHTML=svg(active?'soundI':waiting?'playI':'muteI');
+ button.innerHTML=svg(sound.on?'soundI':'muteI');
  button.classList.toggle('active',active);
  button.setAttribute('aria-pressed',String(active));
- button.title=waiting?'轻触播放音乐，点击画面也可开启':active?'静音（M）':'开启音效（M）';
+ button.title=waiting?'声音已启用，轻触星空即可播放':active?'静音（M）':'开启音效（M）';
  button.setAttribute('aria-label',button.title);
 }
 function wake(){
@@ -48,14 +48,17 @@ function wake(){
  if(!sound.ready)sound.init();
  const c=sound.ctx;
  if(c?.state==='running'&&!sound.started)sound.onReady?.();
- else if(c&&['interrupted','suspended'].includes(c.state)&&
-   (!navigator.userActivation||navigator.userActivation.hasBeenActive||sound.started)){
-  c.resume().then(()=>sound.onReady?.(),syncSound)
+ else if(c&&['interrupted','suspended'].includes(c.state)){
+  // Ask immediately. A restricted browser can leave this promise pending until a trusted action.
+  if(!sound.requested||sound.started||!navigator.userActivation||navigator.userActivation.isActive){
+   sound.requested=true;
+   c.resume().then(()=>sound.onReady?.(),syncSound)
+  }
  }
  syncSound()
 }
-function switchSound(){
- if(sound.on&&!playing()){wake();return}
+function switchSound(startOnly=false){
+ if(startOnly||sound.on&&!playing()){wake();return}
  const mute=playing();
  sound.mute(mute);config.quiet=mute;syncSound();
  if(!mute){wake();sound.select(school)}
@@ -94,7 +97,9 @@ function intro(e,form,animate=false){
  return {e,form,hold:true,x:.5,y:.45,radius:1,phase:sceneT,born:time-(animate?0:2.8),life:Infinity,intro:true}
 }
 function startScene(){
- layout();choose(1,'silent');startDemo(true);
+ layout();choose(1,'silent');
+ effects.push(intro(1,2));caption(S.names[1][2]);
+ if(canTeach())enterRite('invite');
  updateChain();wake();syncSound();hint();render();paintRite();ready=true;requestAnimationFrame(tick);
 }
 function hint(){
@@ -130,7 +135,7 @@ function handPath(){
 }
 function lockedSchool(){return manual?.e??(demoMode?school:pen.school??school)}
 function pointerSpot(){
- if(demoMode||cleared)return null;
+ if(demoMode||cleared||rite.step==='welcome')return null;
  if(cam.live&&pen.cursor&&!fit)return mapPoint(pen.cursor);
 
  if(hover&&time-hover.time<2.4)return hover;
@@ -291,27 +296,21 @@ function ghost(){
 }
 const showReel=[[.4,1,2,.5,.45,1,1.55,true],[4.72,0,0,.33,.49,.74,1.13,false],[7.25,2,1,.68,.43,.78,1.2,false],[14.7,1,3,.5,.45,1,2.05,true]];
 let demoIndex=0,demoStart=0;
-let autoReel=false;
-function startDemo(auto=false){
- leaveRite();autoReel=auto;
-
+function startDemo(){
+ leaveRite();
  if(demoMode){endDemo();return}
  if(run)setMode(false);
  $('toast').hidden=true;clearStage(true);demoMode=true;hideWhisper();demoStart=time;demoIndex=0;guide=null;
- $('demo').textContent=auto?'跳过演示':'结束演示';caption('星轨序曲');showHint('自动演示中　·　拖动画布即可接手');
- if(auto){
-  const q=intro(1,2);q.intro=false;q.radius=1;q.life=time-q.born+2.11;q.preface=true;effects.push(q);
-  if(wisp.enabled&&!wisp.taught)enterRite('invite');
- }
+ $('demo').textContent='结束演示';caption('星轨序曲');showHint('演示中　·　拖动画布即可接手');
 }
 function endDemo(){
- autoReel=false;leaveRite();
+ leaveRite();
  demoMode=false;guide=null;$('demo').innerHTML=svg('playI')+'<span>演示</span>';
  clearStage();scoreUntil=0;hint();
 }
 function reel(){
  const t=time-demoStart,step=showReel[demoIndex];
- if(!step){if(t>20.12&&autoReel){demoStart=time;demoIndex=0;chainReset();return}if(t>21){endDemo();effects.push(intro(school,2));caption(S.names[school][2])}return}
+ if(!step){if(t>21){endDemo();effects.push(intro(school,2));caption(S.names[school][2])}return}
  const [at,e,f,x,y,size,duration,center]=step;if(t<at)return;
  const a=frame();
  if(!guide){

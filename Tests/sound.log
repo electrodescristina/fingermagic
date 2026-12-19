@@ -1,13 +1,13 @@
-auto initial running true true true false true playing invite true false
+auto initial running true true true false true playing invite true false #soundI false
 PASS auto audio signal, deliberate mute retained and one-click resume
-sound initial suspended true false false false false waiting invite true false
+sound initial suspended true false false false false waiting invite true false #soundI false
 PASS sound audio signal, deliberate mute retained and one-click resume
-canvas initial suspended true false false false false waiting invite true false
+canvas initial suspended true false false false false waiting invite true false #soundI false
 PASS canvas audio signal, deliberate mute retained and one-click resume
-camera initial suspended true false false false false waiting invite true false
+camera initial suspended true false false false false waiting invite true false #soundI false
 PASS synthetic green stream, real detector, preview only, opt-in, stop, reopen with sky
 PASS camera audio signal, deliberate mute retained and one-click resume
-touch initial suspended true false false false false waiting invite true false
+touch initial suspended true false false false false waiting invite true false #soundI false
 PASS touch audio signal, deliberate mute retained and one-click resume
-m initial suspended true false false false false waiting invite true false
+m initial suspended true false false false false waiting invite true false #soundI false
 PASS m audio signal, deliberate mute retained and one-click resume

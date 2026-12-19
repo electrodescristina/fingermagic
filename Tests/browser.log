@@ -1,10 +1,10 @@
-PASS looping attract mode, embedded brush font, no camera, discovery or last stroke before activation
-PASS demo entry, guidance switch, slider effects, persistence and reset
+PASS opening seal and invitation, speaker, no automatic demo, camera, discovery or last stroke
+PASS manual demo only, guidance switch, slider effects, persistence and reset
 PASS offline file and bundled MediaPipe inference on a blank frame
 PASS restarting guidance preserves the active sigil, school and discoveries
 PASS gallery, controls, horizontal drawing, undo, immersive mode, snapshot
 PASS right hand, fist, fire lock, left hand, pinch, short stroke retry and flip during tutorial
-PASS encouragement, free exploration of lightning and water, replay while live and trial branch
+PASS left-hand aiming, two pinch choices and release lock, free exploration of lightning and water, replay while live and trial branch
 PASS synthetic dual-hand stream, mirrored assignment and three elements
 PASS mirrored right hand cancels mid-stroke and while idle, release race, no repeated cancel, reselect
 PASS element lock on stroke, forced lock, unlock, role swap, release as vertical lightning

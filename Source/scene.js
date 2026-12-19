@@ -115,7 +115,20 @@ function getPos(obj){
  const base=frame();
  const factor=obj.intro?1:obj.finale?1.07:obj.radius;
  const r=base.r*factor;
- return {x:obj.hold?base.x:clamp(obj.x*W,r*1.05,W-r*1.05),y:obj.hold?base.y:clamp(obj.y*H,r*.94+18,H-r*.89-36),r,e:obj.e};
+ const pos={x:obj.hold?base.x:clamp(obj.x*W,r*1.05,W-r*1.05),y:obj.hold?base.y:clamp(obj.y*H,r*.94+18,H-r*.89-36),r,e:obj.e};
+ if(obj.celebrate!=null){
+  const compact=base.mob||H<590;
+  if(obj.depart==null){
+   const limit=$('riteBar').getBoundingClientRect().top-(compact?103:137);
+   const top=base.mob?Math.min(224,limit*.58):H<590?54:91;
+   obj.display={x:W*.5,y:(top+limit)*.5,r:Math.min(W*.31,Math.max(32,(limit-top)*.438))}
+  }
+  // The first seal floats above the question, then returns to the original stroke.
+  const blend=(motion?1:softRise((time-obj.celebrate-.22)/1.29))*
+   (obj.depart==null?1:motion?0:1-softRise((time-obj.depart)/1.1));
+  if(obj.display&&blend>0)for(const k of ['x','y','r'])pos[k]=mix(pos[k],obj.display[k],blend)
+ }
+ return pos;
 }
 function resonance(q,x,y,r,col,age,t){
  if(motion||age<.22||age>2.45)return;
@@ -167,8 +180,8 @@ function summon(q,t){
  if(age<0)return;
  const {x,y,r,e}=getPos(q),col=S.colors[e];
  const pulse=motion?1:1+.012*sin(t*2.1+e);
- // Leave the sky unobstructed. Give the invitation priority over the demo lines.
- const a=(q.intro?1:clamp((q.life-age)/1.25)*(q.preface?.7:1))*guideExposure;
+ // Leave the sky unobstructed. Keep the seal soft behind the opening lettering.
+ const a=(q.intro?1:clamp((q.life-age)/1.25))*guideExposure;
  const f=clamp(1-age/1.1);
  g.save();g.globalAlpha=a;
  g.globalCompositeOperation='lighter';
@@ -215,7 +228,7 @@ function summon(q,t){
 }
 let guideExposure=1;
 function render(){
- const targetLight=rite.step==='invite'&&!motion?.29+.71*softRise((elapsedRite()-4.3)/1.8):rite.step==='elements'?.24:1;
+ const targetLight=rite.step==='invite'?.29+.71*softRise((elapsedRite()-4.3)/1.8):rite.step==='elements'?.24:1;
  const dt=Math.max(0,time-(render.exposureTime??time));render.exposureTime=time;
  guideExposure=motion||time===0?targetLight:mix(guideExposure,targetLight,1-Math.exp(-dt*2.2));
  const t=motion?3.1:sceneT;

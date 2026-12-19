@@ -9,8 +9,101 @@ const selectSide=()=>config.single?'这只手':config.swap?'左手':'右手';
 const drawSide=()=>config.single?'这只手':config.swap?'右手':'左手';
 const elapsedRite=()=>time-rite.at;
 const softRise=x=>{const s=clamp(x);return s*s*(3-2*s)};
+// The first spell has already been released. Capture this pinch exclusively for the menu.
+const wayIDs=['exploreWay','trialWay'];
+const wayStar=$('wayStar');
+let choice;
+function resetChoice(){
+ choice={filter:new I.InkFilter(),id:null,last:-Infinity,open:false,focus:'',press:null,point:null};
+ wayStar.hidden=true;
+ for(const id of wayIDs)$(id).classList.remove('aimed');
+ $('ways').removeAttribute('data-aim');
+}
+function aimWay(id){
+ if(choice.focus===id)return;
+ choice.focus=id;
+ for(const way of wayIDs)$(way).classList.toggle('aimed',way===id);
+ if(id){
+  $('ways').dataset.aim=id;
+  sound.note(id==='exploreWay'?659.25:880,sound.now,.052,1.08,.045)
+ }else $('ways').removeAttribute('data-aim')
+}
+function hitWay(p){
+ // Keep a neutral gap so that a hand between the buttons cannot click either one.
+ const boxes=wayIDs.map(id=>$(id).getBoundingClientRect());
+ const mid=(boxes[0].right+boxes[1].left)/2;
+ for(let i=0;i<2;i++){
+  const b=boxes[i],id=wayIDs[i],pad=clamp(b.height*.7,18,44);
+  const extra=choice.focus===id?9:0;
+  if(i===0?p.x>mid-3:p.x<mid+3)continue;
+  if(p.x>=b.left-pad-extra&&p.x<=b.right+pad+extra&&p.y>=b.top-pad-extra&&p.y<=b.bottom+pad+extra)return id
+ }
+ return ''
+}
+function showWayPoint(p,progress){
+ wayStar.hidden=false;
+ if(choice.focus){
+  const b=$(choice.focus).getBoundingClientRect();
+  p={x:b.left+b.width/2,y:b.top-4}
+ }
+ wayStar.style.transform='translate3d('+p.x+'px,'+p.y+'px,0)';
+ wayStar.classList.toggle('locked',!!choice.focus);
+ $('wayArc').style.strokeDashoffset=1-progress
+}
+function menuHand(r){
+ // Roles follow the mirrored preview even if drawing was switched to the right.
+ return config.single?r.pen:config.swap?r.select:r.pen
+}
+function chooseByHand(h,t){
+ if(!h||t-choice.last>265||choice.id!==h.id){
+  if(choice.id!=null)resetChoice();
+  if(!h)return
+ }
+ const c=choice,limits=I.response(config);
+ c.id=h.id;c.last=t;
+ const high=limits.high,low=limits.low;
+ if(h.pinch>=high){
+  c.open=true;c.press=null;c.lastOpen=t;
+  const tip=c.filter.put(h.tip,t,cam.aspect||16/9,false,config.smoothing);
+  // Lift the reachable bottom edge so the wrist stays in the image. The same
+  // mirrored left-hand region addresses both choices, even over the live backdrop.
+  const x=config.single?(tip.x-.5)*1.12+.5:(tip.x-.31)*1.42+.5;
+  c.point={x:clamp(x,.035,.965)*W,y:clamp((tip.y-.10)*1.62+.10,.06,.956)*H};
+  aimWay(hitWay(c.point));
+  showWayPoint(c.point,0);
+  return
+ }
+ if(!c.open||!c.point)return;
+ // Closing the fingers can lower the index appreciably. Lock the last open aim.
+ if(!c.press){
+  if(h.pinch>low){
+   if(t-c.lastOpen>380){c.open=false;aimWay('');wayStar.hidden=true}
+   return
+  }
+  if(!c.focus||elapsedRite()<.78){c.open=false;aimWay('');wayStar.hidden=true;return}
+  c.press={id:c.focus,at:t,count:0}
+ }
+ if(h.pinch>(low+high)*.5){c.press=null;showWayPoint(c.point,0);return}
+ const hold=clamp(146-34*limits.k,110,185);
+ c.press.count++;
+ const progress=clamp((t-c.press.at)/hold);
+ showWayPoint(c.point,progress);
+ if(progress<1||c.press.count<3)return;
+ const id=c.press.id;
+ // Consume this gesture until the fingers actually separate again.
+ pen.reset();vote.reset();needsOpen=true;turn.reset();
+ log('menu-pinch',{choice:id});
+ sound.note(id==='exploreWay'?987.77:1174.66,sound.now,.113,1.68,.05);
+ $(id).click()
+}
+resetChoice();
+
 function enterRite(step){
  const r=rite;
+ if(r.step==='welcome'||step==='welcome'){
+  resetChoice();pen.reset();vote.reset();turn.reset();turning=false;
+  if(r.step==='welcome'&&cam.live)needsOpen=true
+ }
  if(r.step&&r.last&&!motion){
   // Keep the original brush strokes visible while their small flecks lift away.
   if(r.last.some(a=>a.alpha>.09)){
@@ -19,7 +112,7 @@ function enterRite(step){
   }
  }
  if(r.held&&step!=='welcome'){
-  r.held.life=time-r.held.born+config.ink;r.held=null;
+  r.held.life=time-r.held.born+config.ink;r.held.depart=time;r.held=null;
  }
  r.following=r.fading.length>0;r.icons=[];r.vSince=null;r.step=step;r.at=time;r.last=null;r.stable=0;r.id=null;r.retry=false;r.fireAt=-Infinity;r.out=false;r.open=false;
  if(step)$('stage').dataset.rite=step;else delete $('stage').dataset.rite;
@@ -63,7 +156,7 @@ function startTracing(){
 }
 function riteCast(q){
  if(!riteTeaching())return;
- markLearned();rite.held=q;q.life=Infinity;enterRite('welcome');
+ markLearned();rite.held=q;q.life=Infinity;q.celebrate=time;enterRite('welcome');
 }
 function elementChosen(e){
  const r=rite;
@@ -94,8 +187,8 @@ function riteTick(){
  if(rite.step==='elements'&&elapsedRite()>(rite.found===6?4.65:17))leaveRite();
  if(rite.step==='welcome'&&cam.live&&elapsedRite()>2.6){
   // A deliberately held V also chooses exploration, so both hands may stay in view.
-  const pick=config.single?lastHands.pen:lastHands.select;
-  if(!pick||pick.pose!==2||performance.now()-pick.t>235)rite.vSince=null;
+  const pick=config.single||config.swap?lastHands.pen:lastHands.select;
+  if(choice.focus||choice.press||!pick||pick.pose!==2||performance.now()-pick.t>235)rite.vSince=null;
   else if(rite.vSince==null)rite.vSince=time;
   else if(time-rite.vSince>.64)exploreFurther()
  }
@@ -111,14 +204,15 @@ function wordsForRite(){
  const r=rite,k=r.step,s=selectSide(),p=drawSide(),a=elapsedRite(),left=config.swap&&!config.single;
  const fire='#ffc38d',frost='#abeaff',ivory='#ffe8b8';
  switch(k){
- case 'invite':return ['踏上魔法师之旅','开启摄像头，让星光落在指尖',4,ivory];
+ case 'invite':return ['踏上魔法师之旅',sound.on&&!playing()?'轻触星空聆听，开启摄像头施法':'开启摄像头，让星光落在指尖',4,ivory];
  case 'opening':return ['星光正在汇聚','请允许摄像头访问，画面只留在本机',4,ivory];
  case 'lift':return [config.single?'轻轻抬起一只手':'轻轻抬起'+s,config.single?'让掌心朝向镜头，露出手腕':'掌心朝向镜头，让手腕也出现在镜像'+(left?'左侧':'右侧'),2,ivory];
  case 'fire':return [s+'握拳，唤醒火焰',cleared?'先翻回掌心，再轻轻握拳':a>5?'手腕也要入镜，握稳一瞬，等火系徽记亮起':'握紧片刻，等第一簇火光亮起',0,fire];
  case 'reach':return ['再伸出你的'+p,'火焰已醒，让'+p+'食指牵住那颗星',2,fire];
  case 'pinch':return [r.out?'让'+p+'回到星光里':r.open?'先分开拇指和食指':'轻轻捏住指尖',r.retry?'让这笔走远一些，再松开两指':r.open?'看到光点后，再把两指捏在一起':p+'拇指与食指相触，捏住别松开',r.open?2:3,fire];
  case 'trace':return ['随心画下你的星纹',p+'捏住移动，任意形状都能成阵。松开试试',-1,S.colors[school][2]];
- case 'welcome':return ['欢迎你，小魔法师','第一道阵纹已绽放。留在星庭，还是去闯关修炼？',-1,ivory];
+ case 'welcome':return ['欢迎你，小魔法师',cam.live?
+  (config.single?'用食指':'左手食指')+'移向选项，亮起后捏合确认':'第一道阵纹已绽放。留在星庭，还是去闯关修炼？',-1,ivory];
  case 'elements':
   if(r.found===6)return ['三种元素都听见了你','接下来，随心施展吧',-1,ivory];
   if(r.found===4)return ['紫电已醒，再唤潮汐',s+'张开手掌，唤醒水元素',2,frost];
@@ -297,9 +391,9 @@ function paintRite(){
  const titleSize=Math.floor(Math.min(room/(title.length*1.095),last?(small?26:41):tracing?small?22:34:mob?36:short?29:clamp(unit*.072,39,77)));
  const subSize=Math.max(11,Math.floor(Math.min((mob?W*.94:short?W*.59:W*.59)/(sub.length*1.085),mob?14:short?12:clamp(unit*.023,15,23))));
  const pic=phrase(title,titleSize,true),second=phrase(sub,subSize,false);
- const offset=cam.live&&!config.show?0:!intro&&cam.live&&!small?-Math.max(0,(1050-W)*.06):0;
+ const offset=last||cam.live&&!config.show?0:!intro&&cam.live&&!small?-Math.max(0,(1050-W)*.06):0;
  const cx=W*.5+offset,bar=$('riteBar').getBoundingClientRect();
- const baseY=last?bar.top-(small?66:92):tracing?(mob?H*.44:short?H*.26:H*.224):
+ const baseY=last?bar.top-(small?72:92):tracing?(mob?H*.44:short?H*.26:H*.224):
    intro?frame().y+titleSize*.58:mob?Math.max(H*.525,Math.min(399,H*.59)):short?H*.54:H*.476;
  const camera=$('camera').getBoundingClientRect(),target=camera.left+camera.width*.51;
  const dockH=camera.top-(mob?20:short?24:36);
