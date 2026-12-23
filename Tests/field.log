@@ -1,0 +1,4 @@
+PASS 3-axis full rotations at 5-degree increments, edge-on and back hits, right-button turn, spread, six persistent overlapping spells and exact placement across switches
+PASS six-body orbit and launch, one palm ignored, short push ignored, long push launches, exact recall
+PASS palm height layer gesture, flipping and squeezing during a two-hand scale is safe, right hand alone turns past 360, round-trip sweep retains every transform
+PASS same-element repulsion, cross-element attraction, settling and persisted safety settings

@@ -1,0 +1,9 @@
+PASS 12 Hz ignore clap, long push, no repeat, pinch/scale, guard, short push, asymmetric motion, fist, missing, occlusion and opt-out
+PASS 20 Hz ignore clap, long push, no repeat, pinch/scale, guard, short push, asymmetric motion, fist, missing, occlusion and opt-out
+PASS 30 Hz ignore clap, long push, no repeat, pinch/scale, guard, short push, asymmetric motion, fist, missing, occlusion and opt-out
+PASS 60 Hz ignore clap, long push, no repeat, pinch/scale, guard, short push, asymmetric motion, fist, missing, occlusion and opt-out
+PASS tunable flip cancellation at default sensitivity with latch
+PASS 12 Hz X then sweep, fanned wrists, order reversal, four-second hold, short occlusion, stationary X, clap, pinch, single arm, lost pair and cooldown
+PASS 20 Hz X then sweep, fanned wrists, order reversal, four-second hold, short occlusion, stationary X, clap, pinch, single arm, lost pair and cooldown
+PASS 30 Hz X then sweep, fanned wrists, order reversal, four-second hold, short occlusion, stationary X, clap, pinch, single arm, lost pair and cooldown
+PASS 60 Hz X then sweep, fanned wrists, order reversal, four-second hold, short occlusion, stationary X, clap, pinch, single arm, lost pair and cooldown

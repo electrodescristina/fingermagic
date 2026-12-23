@@ -1,18 +1,30 @@
-# 星咏之庭 · 初焰之契
+# 星咏之庭 · 星引之契 · Astra 09.2
 
-**[下载单文件游戏](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/Astra-08.html)**　·　[下载完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-08/FingerMagic-Astra-08.zip)
+**[下载单文件游戏](https://github.com/electrodescristina/fingermagic/releases/download/astra-09.2/Astra-09.2.html)**　·　[下载完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-09.2/FingerMagic-Astra-09.2.zip)
 
-解压后打开同目录中的 Astra-08.html。进入星庭后，点左下角的「演示」即可观看自动施法。完成第一道阵纹后，左手食指移向想去的地方，选项亮起时轻轻捏合拇指与食指。
+用新版 Edge 或 Chrome 打开下载好的 HTML。第一次玩，点「开启摄像头」，跟着星光画出第一道法阵。想直接操纵法阵，先点顶部「直入星域」，再开启摄像头。
 
-用 Edge 或 Chrome 打开下载好的 HTML。点「开启摄像头」，抬右手握拳唤醒火系，再用左手捏住两指绘制自己的魔法阵。也可以直接用鼠标或触屏画。每次进入都显示引导。摄像头默认只在小窗预览，实景背景需要单独开启。浏览器允许时自动播放音乐，喇叭旁有金色光点时点一下画面或开启摄像头即可。按 M 切换静音。
+### 画完之后，星阵还在
+
+- 通过「初星」试炼，看你的法阵展开四层光纹。最多六道阵可以同时悬在星空里，切回绘制时保留位置、远近、旋转和层距。
+- 用左手食指对准星阵，捏住移动。松开左手，单独捏住右手，移动手掌就能把星盘翻到背面。左手牵住时，右手也捏住可缩放，张开右掌上下移动可调层距。
+- 两掌分开，朝向镜头稍停，再一起向前推，送群星飞入夜空。想找回它们，点「召回星阵」或按 Z。
+
+### 交腕换境
+
+进入星域后，张开双掌，掌心朝向镜头，在胸前交叉手腕。等金色 X 亮起，再向两侧挥开，就能切换绘制和操纵。双手无需相碰。也可以按 Q 或点顶部按钮。
+
+首次操纵会开启七步引导。点右上角问号可「重温御阵引导」或「只练换境」。识别不稳时，先检查镜像小窗里能否看清两只手和手腕，再从齿轮调节交叉挥开灵敏度。
+
+游戏可离线运行，摄像头画面在本机处理。没有摄像头也能用键鼠或触屏操作。完整离线包包含可直接打开的游戏、源码、模型、图像、许可文件和测试。GitHub 自动生成的 Source code 压缩包供开发使用，首次构建需联网获取模型与运行库。
 
 ## 从源码构建
 
-在项目根目录使用 Python 3.9 或更新版本。第一步从公开来源下载并核对 MediaPipe 依赖，完整离线包已包含这些文件。构建后打开根目录的 Astra-08.html 即可。
+在项目根目录用 Python 3.9 或更高版本运行以下命令。第一条命令会按固定校验值检查本地文件，补齐缺少的 MediaPipe 模型与运行库。
 
-~~~sh
+```powershell
 python Source/fetch_assets.py
 python Source/build.py
-~~~
+```
 
-说明见[先读我](先读我.txt)和[技术说明](Source/README.md)。测试脚本和结果在 Tests 中，字体、模型以及运行库的许可见 Source/assets。
+构建后打开同目录的 Astra-09.2.html。识别原理、空间变换与测试方法见 [开发说明](Source/README.md)，玩家操作见 [先读我](先读我.txt)。

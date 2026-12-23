@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>星咏之庭 · 初焰之契 · ASTRA 08</title>
+<title>星咏之庭 · 星引之契 · ASTRA 09.2</title>
 <style>/*STYLE*/</style>
 </head><body>
 <svg width="0" height="0" style="position:absolute;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -44,10 +44,45 @@
  </svg>
 </div>
 <header class="hud">
- <div class="brand"><svg><use href="#logo"/></svg><span>星咏之庭<small>ASTRAL SANCTUM</small></span></div>
+ <div class="brand"><svg><use href="#logo"/></svg><span>星咏之庭<small>ASTRAL SANCTUM  ·  IX.II</small></span></div>
  <nav><button id="free" class="selected">自由绘阵</button><button id="journey">星轨试炼</button><button id="codex"><svg><use href="#bookI"/></svg>星图册</button></nav>
  <div class="tools"><button id="sound" aria-pressed="false" title="播放音乐" aria-label="播放音乐"><svg><use href="#soundI"/></svg></button><button id="setup" title="手势与画面设置" aria-label="设置"><svg><use href="#cfgI"/></svg></button><button id="help" title="玩法说明" aria-label="玩法说明"><svg><use href="#helpI"/></svg></button><button id="full" title="全屏（F）" aria-label="全屏"><svg><use href="#fullI"/></svg></button></div>
 </header>
+<div id="orbitGate" class="hud" hidden>
+ <button id="shiftMode"><svg viewBox="0 0 32 32"><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(-27 16 16)"/><circle cx="16" cy="16" r="9"/><path d="M16 10v12M10 16h12"/></svg><span id="shiftText"></span></button>
+ <button id="quickStars" title="直接进入多阵操纵，不影响试炼">直入星域</button>
+ <button id="recall" hidden>召回星阵</button>
+ <button id="resumeRun" hidden>继续试炼 ›</button>
+</div>
+<section id="rise" hidden aria-label="星轨初升">
+ <div id="riseCopy"><small id="riseLine"></small><strong>星轨初升</strong><p id="riseHint"></p>
+ <div id="riseWays" hidden><button id="touchStar">操纵星阵</button><button id="goOn">继续试炼 ›</button></div></div>
+ <button id="skipRise">跳过演出 ›</button>
+</section>
+<aside id="mentorBar" class="hud" hidden aria-label="御阵引导">
+ <div class="lessonHead"><span id="lessonName">星引之契</span><span id="lessonCount"></span></div>
+ <div id="lessonTrack"></div>
+ <div class="lessonLinks"><button id="passLesson">跳过这步</button><button id="exitLesson">结束引导</button></div>
+</aside>
+<span id="lessonVoice" role="status" aria-live="polite"></span>
+<div id="orbitBar" class="hud" hidden>
+ <button id="addStar" title="依次添入火、水、雷阵（A）">＋ 添阵</button>
+ <button id="arrange" title="整理阵列（G）">列阵</button>
+ <button id="parade" aria-pressed="false" title="让星阵绕行（P）">巡游</button>
+ <button id="adjustStar" aria-expanded="false" title="调整层距、角度和远近">精调</button>
+ <button id="sendStars" title="向夜空发射全部阵纹（空格）">发射 ✧</button>
+</div>
+<div class="hud" id="sealStrip" hidden aria-label="选择场上的阵"></div>
+<section id="orbitPanel" class="hud" hidden aria-label="星阵操纵">
+ <small id="orbitName"></small>
+ <label>层距 <input type="range" id="gap" min="0" max="280" aria-label="阵纹层距"><output id="vgap"></output></label>
+ <label>远近 <input type="range" id="oz" min="-90" max="85" aria-label="前后位置"><output id="voz"></output></label>
+ <label>大小 <input type="range" id="os" min="38" max="175" aria-label="阵纹大小"><output id="vos"></output></label>
+ <label>翻转 <input type="range" id="op" min="-360" max="360" aria-label="上下翻转"><output id="vop"></output></label>
+ <label>侧转 <input type="range" id="oy" min="-360" max="360" aria-label="左右旋转"><output id="voy"></output></label>
+ <label>自转 <input type="range" id="oroll" min="-360" max="360" aria-label="平面旋转"><output id="voroll"></output></label>
+ <div class="adjustFoot"><button id="recenter">归位</button><button id="eraseStar">消散</button><button id="finishStar">收起</button></div>
+</section>
 <div id="trial"  hidden class="hud"><span id="goal"></span><div id="steps"></div><small id="task"></small></div>
 <div id="schools" class="hud" aria-label="选择元素"></div>
 <div id="tracking" class="hud" hidden>

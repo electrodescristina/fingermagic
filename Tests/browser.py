@@ -2,7 +2,7 @@
 from pathlib import Path
 import os,sys
 from playwright.sync_api import sync_playwright
-game=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'Astra-08.html'
+game=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parents[1]/'Astra-09.2.html'
 with sync_playwright() as pw:
  b=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--enable-unsafe-swiftshader','--disable-gpu'])
  p=b.new_page(viewport={'width':1120,'height':720});p.context.set_offline(True)
@@ -231,7 +231,9 @@ with sync_playwright() as pw:
  while(run&&steps<20){
   const [e,f]=target();choose(e);complete(pathPreset(f,220,550,325),e);
   if(!run.pending)throw Error('invalid step');
-  time=run.pending+.02;nextQuest();steps++;
+  if(Orbit.flying){$('skipRise').click();$('goOn').click()}
+  else{time=run.pending+.02;nextQuest()}
+  steps++;
  }
  if(steps!==13||!panel.open||!$('content').textContent.includes('1270'))throw Error('score');
  return steps;

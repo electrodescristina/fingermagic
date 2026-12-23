@@ -35,7 +35,8 @@ function syncCameraUI(){
  setText('solo',config.single?'切回双手':'单手模式');
 }
 function resetInput(){
- if(rite.step==='welcome')resetChoice();
+ Orbit.reset();
+ if(rite.step==='welcome'||Orbit.waiting)resetChoice();
  hands.reset();vote.reset();pen.reset();turn.reset();turning=false;lastHands={};
  lastChosenAt=-Infinity;
 }
@@ -60,7 +61,7 @@ function mirrorView(cv,group){
   for(const n of [4,8,12,16,20]){
    c.beginPath();c.arc(p[n].x*w,p[n].y*h,3.1*k+1,0,TAU);c.fill()
   }
-  if(r==='pen'){
+  if(Orbit.active?config.single||(r==='pen')!==config.swap:r==='pen'){
    c.strokeStyle=pen.state==='ink'?'#fff':'#94fffa';c.beginPath();c.arc(v.nib.x*w,v.nib.y*h,12*k,0,TAU);c.stroke();
   }
  }
@@ -68,7 +69,7 @@ function mirrorView(cv,group){
  c.font='bold '+Math.round(16*w/384)+'px sans-serif';c.textBaseline='middle';
  function tag(label,x,col){c.fillStyle='#060d21bc';c.fillRect(x,7,53*k+19,28*k+11);c.fillStyle=col;c.fillText(label,x+6,k*14+13)}
  if(!config.single){
-  const who=role=>rite.step==='welcome'?((role==='pen')!==config.swap?'选择':'右手'):role==='pen'?'画笔':'选系';
+  const who=role=>Orbit.active?((role==='pen')!==config.swap?'牵引':'旋转'):rite.step==='welcome'?((role==='pen')!==config.swap?'选择':'右手'):role==='pen'?'画笔':'选系';
   const l=r=>group[r]?.pos.x<.5;
   const lx=group.pen&&group.select?(group.pen.pos.x<group.select.pos.x?'pen':'select'):null;
   const leftRole=lx||(group.pen?(l('pen')?'pen':'select'):group.select?(l('select')?'select':'pen'):config.swap?'select':'pen');
@@ -81,6 +82,7 @@ function processHands(raw,t){
  const r=lastHands=hands.step(raw,t,cam.aspect||16/9,config);
  const h=r.pen,pick=config.single?h:r.select;
  if(fit)calibrateFrame(pick,h,t);
+ else if(!paused&&!document.hidden&&Orbit.handle(r,t)){if(config.show)mirrorView($('mirror'),r);return}
  else if(paused&&studio)studioFrame(pick,h,t);
 
  else if(!paused&&!demoMode&&!run&&!document.hidden&&rite.step==='welcome'){
@@ -96,9 +98,9 @@ function processHands(raw,t){
  }
  else if(!paused&&!demoMode&&!run?.pending&&!document.hidden){
   const right=config.single||config.swap?h:r.select;
-  const status=config.flipCancel!==false?turn.step(right,t):'pass';
+  const status=config.flipCancel!==false?turn.step(right,t,config.flipSense):'pass';
   turning=status==='pending'||status==='edge';
-  if(status==='cancel')dropStroke();
+  if(status==='cancel')dropStroke()
   else if(status==='pass'&&!(cleared&&config.flipCancel&&right&&right.facing<.20)){
    if(!manual){
     const canPick=!riteLocked()&&!config.fixed&&pen.state==='idle'&&!pen.down.length&&!pen.recover.length;
@@ -150,7 +152,7 @@ async function startCamera(){
  if(!ready){wake();await sceneLoaded}
  if(cam.live||cam.loading){stopCamera();return}
  if(demoMode)endDemo();
- removeIntro();wake();if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){toast('请用 Edge 或 Chrome 打开下载后的文件，或通过 HTTPS 访问',5600);return}
+ if(!Orbit.active)removeIntro();wake();if(!navigator.mediaDevices?.getUserMedia||!window.isSecureContext){toast('请用 Edge 或 Chrome 打开下载后的文件，或通过 HTTPS 访问',5600);return}
  const token=++cam.token;cam.loading=true;if(canTeach())enterRite('opening');syncCameraUI();hint();
  try{
   const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720},facingMode:'user',frameRate:{ideal:30}},audio:false});
@@ -162,7 +164,7 @@ async function startCamera(){
   if(cam.token!==token)return;
   cam.live=true;cam.loading=false;wisp.cameraAt=time;wisp.touched=false;wisp.moved=false;wisp.base=null;resetInput();config.fixed=false;
   syncCameraUI();if(canTeach()&&!paused)beginRite();hint();
-  if(!wisp.enabled||run)toast(config.single?'单手模式　·　保持手势选系，再捏合绘制':'镜像预览里，'+(config.swap?'右':'左')+'边画笔，'+(config.swap?'左':'右')+'边选系',3300);
+  if(!Orbit.active&&(!wisp.enabled||run))toast(config.single?'单手模式　·　保持手势选系，再捏合绘制':'镜像预览里，'+(config.swap?'右':'左')+'边画笔，'+(config.swap?'左':'右')+'边选系',3300);
   let prev=-1;
   const loop=async()=>{
    if(cam.token!==token)return;

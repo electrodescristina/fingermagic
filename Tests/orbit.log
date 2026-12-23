@@ -1,0 +1,7 @@
+PASS opening preview, full animation, mouse drag, wheel, slider, reset, two-touch scale/rotate and preview isolation
+PASS chapter I last stroke retained, skip, hand menu, no click-through, 300 points resume, persisted unlock
+PASS right-hand flip cancels an unfinished stroke, sustained back never repeats, palm re-arm, open before re-grab
+PASS crossed hands sweeping apart toggle only once via real tracking pipeline
+PASS single and dual grab, translation, depth on/off, tilt, scale, rotation, dropout, ID change, swap and single-hand control
+PASS drag one of two existing sigils and retain both after returning to draw
+PASS camera HUD access at four sizes, no uncaught errors

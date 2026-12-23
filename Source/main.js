@@ -1,6 +1,6 @@
 const E=['火','水','雷'],POSE=['握拳','张掌','比 V'],FORM=['横线','竖线','画圆','自由纹'],ICON=['fire','drop','bolt'];
 const sound=new Chimes(),events=[],seen=new Set();
-const prefs={flipCancel:true,sensitivity:50,smoothing:50,swap:false,single:false,real:false,low:.36,high:.56,custom:null,ink:9,fixed:false,quiet:false,show:true};
+const prefs={sweepSense:65,orbitLesson:true,push:true,pushRange:50,flipSense:72,field:true,orbitDepth:true,flipCancel:true,sensitivity:50,smoothing:50,swap:false,single:false,real:false,low:.36,high:.56,custom:null,ink:9,fixed:false,quiet:false,show:true};
 let config={...prefs};
 try{
  const v=JSON.parse(localStorage.getItem('astra.8.settings')||localStorage.getItem('astra.7.settings')||localStorage.getItem('astra.6.settings')||localStorage.getItem('astra.5.settings')||'{}');Object.assign(config,v,{fixed:false,quiet:false,real:false});
@@ -74,7 +74,7 @@ function caption(s,e=school){
  $('stage').style.setProperty('--accent',S.colors[e][2]);
 }
 function choose(e,by='hand'){
- if(e<0||e>2||manual||pen.state==='ink')return;
+ if(Orbit.active||Orbit.flying||Orbit.firing||e<0||e>2||manual||pen.state==='ink')return;
  if(by==='button'){
   if(demoMode)endDemo();wake();
   if(rite.step&&rite.step!=='elements')leaveRite();
@@ -103,6 +103,7 @@ function startScene(){
  updateChain();wake();syncSound();hint();render();paintRite();ready=true;requestAnimationFrame(tick);
 }
 function hint(){
+ if(Orbit.hint())return;
  if(rite.step){hideWhisper();$('signStrip').hidden=!(cam.live&&config.show&&rite.step==='elements');showHint('');return}
  if(!demoMode&&(cleared||turning||needsOpen&&cam.live)){
   hideWhisper();
@@ -166,6 +167,8 @@ function reject(why){
  scoreUntil=time+1.25;showHint(why);
 }
 function complete(p,e,source='mouse'){
+ if(Orbit.firing||Orbit.active||Orbit.flying)return;
+ if(!run&&!demoMode&&Orbit.full()){toast('六座星阵已满　·　可发射或移除一座');return}
  const fit=I.analyze(p,Math.max(15,unit*(source==='camera'?.075:.049)));
  if(!fit){reject('再画大一点，让笔迹舒展开');return}
  hasInput=true;removeIntro();const {box,form}=fit;
@@ -180,12 +183,13 @@ function complete(p,e,source='mouse'){
  }
  const before=effects.at(-1);
  q.bond=!!(before&&before.e!==e&&time-before.born<6&&!before.finale);
+ const keep=!run&&source!=='demo';if(keep)Orbit.place(q);
  const at=getPos(q);
  for(const v of effects){
   const a=getPos(v);const overlap=Math.hypot(at.x-a.x,at.y-a.y)<.68*(at.r+a.r);
-  if(overlap||v.finale)v.life=Math.min(v.life,time-v.born+.53);
+  if(!keep&&(overlap||v.finale)||v.finale&&keep)v.life=Math.min(v.life,time-v.born+.53);
  }
- effects.push(q);if(effects.length>5)effects.shift();
+ effects.push(q);if(!keep&&effects.length>6)effects.shift();
  burst(at.x,at.y,at.r,e,motion?18:67);sound.spell(e,form);
  caption(S.names[e][form],e);
  log('cast',{e,form,source,points:p.length,w:Math.round(box.w),h:Math.round(box.h)});
@@ -207,7 +211,7 @@ function complete(p,e,source='mouse'){
 }
 function supernova(demo=false){
  const when=time+.83;
- for(const q of effects)q.life=Math.min(q.life,when-q.born+1.34);
+ if(demo)for(const q of effects)q.life=Math.min(q.life,when-q.born+1.34);
  const q={x:.5,y:.45,radius:1,hold:true,phase:sceneT+.83,born:when,life:6.8,e:3,form:0,finale:true};
  effects.push(q);
  const a=getPos(q);const n=rays.length;burst(a.x,a.y,a.r,3,motion?32:170);
@@ -216,10 +220,12 @@ function supernova(demo=false){
  if(!demo)showHint('火、水、雷已汇集　·　三相共鸣');
 }
 function clearStage(soft=false){
+ Orbit.dropMemory();
  manual=null;pen.reset();vote.reset();effects.length=rays.length=traces.length=0;chainReset();
  if(!soft){wisp.castAt=-100;caption('静待星光');scoreUntil=0;hint()}
 }
 function undo(){
+ if(Orbit.active||Orbit.flying||Orbit.firing)return;
  if(rite.step==='welcome')leaveRite();
  if(demoMode){endDemo();return}
  if(!effects.length)return toast('画布上没有可撤回的阵纹');
@@ -240,6 +246,7 @@ function pathPreset(form,size,x,y){
  }return a;
 }
 function setMode(trial){
+ if(Orbit.beforeMode(trial))return;
  leaveRite();
 
  if(demoMode)endDemo();
@@ -272,13 +279,14 @@ function judge(e,f){
   return;
  }
  const points=run.miss?70:100;run.score+=points;run.miss=0;
+ if(run.level===0){run.earned??=[];run.earned.push(effects.at(-1))}
  run.step++;run.pending=time+(run.step===rounds[run.level].length?3.7:1.7);
- if(run.step===rounds[run.level].length){supernova(true);$('steps').innerHTML=rounds[run.level].map(()=>'<i class="done"></i>').join('')}
+ if(run.step===rounds[run.level].length){if(run.level===0)Orbit.begin(effects.at(-1),true);else supernova(true);$('steps').innerHTML=rounds[run.level].map(()=>'<i class="done"></i>').join('')}
  else{scoreUntil=run.pending;showHint('阵纹契合　＋'+points);$('steps').children[run.step-1].className='done'}
  setText('task','第 '+(run.level+1)+' / 3 章　·　'+run.step+' / '+rounds[run.level].length+'　·　'+run.score+' 分')
 }
 function nextQuest(){
- if(!run||!run.pending||time<run.pending)return;
+ if(Orbit.flying||!run||!run.pending||time<run.pending)return;
  run.pending=0;
  if(run.step===rounds[run.level].length){
   if(run.level===2){const score=run.score;setMode(false);finishJourney(score);return}
@@ -297,6 +305,7 @@ function ghost(){
 const showReel=[[.4,1,2,.5,.45,1,1.55,true],[4.72,0,0,.33,.49,.74,1.13,false],[7.25,2,1,.68,.43,.78,1.2,false],[14.7,1,3,.5,.45,1,2.05,true]];
 let demoIndex=0,demoStart=0;
 function startDemo(){
+ if(Orbit.active||Orbit.flying||Orbit.firing)return;
  leaveRite();
  if(demoMode){endDemo();return}
  if(run)setMode(false);
@@ -331,14 +340,14 @@ function tick(stamp){
  if(stamp-lastAnimation<(cam.live?20:15))return;
  const dt=Math.min(.125,Math.max(0,(stamp-lastAnimation)/1000));
  time+=dt;lastAnimation=stamp;sceneT+=dt;
- if(demoMode)reel();nextQuest();
+ if(demoMode)reel();Orbit.tick();nextQuest();
  const q=effects.at(-1);
  if(q?.finale&&!q.shown&&time>=q.born){
   q.shown=true;caption('星海归一',3);sound.spell(3,2);
  }
  if(sequence.length&&sequence.length<3&&time-sequence[0].time>14){sequence.shift();updateChain()}
  if(sequence.length===3&&time-sequence[2].time>4)chainReset();
- riteTick();
+ riteTick();Mentor.tick();
  if(time-domT>.10){domT=time;hint();if(!cleared&&!effects.length&&!handPath()&&!run&&!demoMode&&time>scoreUntil&&hasInput)caption('静待星光')}
  render();paintRite()
 }
@@ -352,7 +361,7 @@ function takePen(id,first){
  pen.reset();manual={p:[first],e:school,id};begin(school)
 }
 arena.onpointerdown=ev=>{
- if(ev.button!==0||!ev.isPrimary||!ready||run?.pending)return;
+ if(Orbit.firing||Orbit.flying||Orbit.active||ev.button!==0||!ev.isPrimary||!ready||run?.pending)return;
  wake();arena.setPointerCapture(ev.pointerId);
  pendingPen=null;
  if(demoMode||rite.step)pendingPen={id:ev.pointerId,first:xy(ev)};

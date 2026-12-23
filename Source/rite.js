@@ -4,7 +4,7 @@ const rite={step:'',at:0,stable:0,held:null,dust:[],fading:[],found:0,last:null,
 const insc=$('incantation'),inkCtx=insc.getContext('2d');
 const riteTeaching=()=>['lift','fire','reach','pinch','trace'].includes(rite.step);
 const riteLocked=()=>['reach','pinch','trace','welcome'].includes(rite.step)||(rite.step==='fire'&&rite.fireAt>=0);
-const canTeach=()=>wisp.enabled&&!wisp.taught&&!demoMode&&!run&&!viewMode;
+const canTeach=()=>!Mentor.step&&!Orbit.active&&!Orbit.flying&&wisp.enabled&&!wisp.taught&&!demoMode&&!run&&!viewMode;
 const selectSide=()=>config.single?'这只手':config.swap?'左手':'右手';
 const drawSide=()=>config.single?'这只手':config.swap?'右手':'左手';
 const elapsedRite=()=>time-rite.at;
@@ -112,7 +112,7 @@ function enterRite(step){
   }
  }
  if(r.held&&step!=='welcome'){
-  r.held.life=time-r.held.born+config.ink;r.held.depart=time;r.held=null;
+  r.held.life=Infinity;r.held.depart=time;r.held=null;
  }
  r.following=r.fading.length>0;r.icons=[];r.vSince=null;r.step=step;r.at=time;r.last=null;r.stable=0;r.id=null;r.retry=false;r.fireAt=-Infinity;r.out=false;r.open=false;
  if(step)$('stage').dataset.rite=step;else delete $('stage').dataset.rite;
@@ -373,12 +373,12 @@ function constellation(c,x,y,length,col){
 }
 function paintRite(){
  const c=inkCtx,r=rite,k=r.step;
- if(!k&&!r.dust.length&&!r.fading.length&&!r.painted)return;
+ if(!k&&!r.dust.length&&!r.fading.length&&!r.painted&&!Mentor.visible)return;
  if(insc.width!==arena.width||insc.height!==arena.height){insc.width=arena.width;insc.height=arena.height}
  c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
- r.painted=!!k||r.dust.length>0||r.fading.length>0;
+ r.painted=!!k||r.dust.length>0||r.fading.length>0||Mentor.visible;
  if(viewMode){r.fading=[];r.dust=[];return}
- if(!k){drift(c);return}
+ if(!k){drift(c);Mentor.paint(c);return}
  const [title,sub,code,col]=wordsForRite(),age=elapsedRite(),mob=W<=720&&H>W,short=H<590&&!mob;
  const intro=k==='invite',last=k==='welcome',tracing=k==='trace',elements=k==='elements';
  const small=short||mob,compact=motion?(age<4.3?0:1):clamp((age-4.3)/2.58);

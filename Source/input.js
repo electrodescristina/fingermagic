@@ -274,7 +274,8 @@ class TurnOver{
   this.armed=false;this.latched=false;this.progress=0;this.front=0;
   this.count=0;this.start=-1;this.edge=-1;this.last=-Infinity;this.id=null
  }
- step(h,t){
+ step(h,t,sense=0){
+  const speed=clamp(sense/100),hold=220-speed*152;
   if(!h||!Number.isFinite(h.facing)){
    if(this.latched&&t-this.last<=600)return 'held';
    const brief=this.armed&&(this.start>=0||this.edge>=0)&&t-this.last<205;
@@ -287,7 +288,7 @@ class TurnOver{
   if(t-this.last>205){this.start=-1;this.count=this.front=this.progress=0}
   this.last=t;this.id=h.id;
   const sign=h.facing;
-  if(sign>.25){
+  if(sign>.25-speed*.111){
    this.count=this.progress=0;this.start=this.edge=-1;
    if(++this.front>=2){this.armed=true;this.latched=false}
    return this.latched?'held':'pass'
@@ -295,20 +296,145 @@ class TurnOver{
   this.front=0;
   if(this.latched)return 'held';
   if(!this.armed)return 'pass';
-  if(sign>-.28){
+  if(sign>-.28+speed*.125){
    this.count=this.progress=0;this.start=-1;
    if(sign>.13){this.edge=-1;return 'pass'}
    if(this.edge<0)this.edge=t;
    return t-this.edge<245?'edge':'pass'
   }
   if(this.start<0)this.start=t;
-  this.count++;this.progress=clamp((t-this.start)/220);
-  if(this.progress>=1&&this.count>=3){
+  this.count++;this.progress=clamp((t-this.start)/hold);
+  if(this.progress>=1&&this.count>=(speed>=.4?2:3)){
    this.latched=true;this.armed=false;return 'cancel'
   }
   return 'pending'
  }
 }
-const api={TurnOver,response,clamp,mix,len,avg,diff,aims,features,decode,classify,Hands,Vote,InkFilter,bounds,analyze,straighten,resample,smooth,Pen};
+// Runs before selection and gripping, on the mirrored, tracked hand pair.
+// All distances use camera aspect and the user's own palm span.
+// Two separate pieces of evidence are required: an X and a subsequent
+// outward sweep. Contact, sound and a continuous track through overlap are
+// unnecessary. Coordinates are mirrored, distances measured in palm spans.
+class Sweep {
+ constructor(){this.reset()}
+ reset(){
+  this.candidate=null;this.ready=null;this.neutral=null;this.freeze=0;
+  this.last=-Infinity;this.progress=0;this.release=0;this.expired=false
+ }
+ step(l,r,t,aspect,opt,blocked){
+  if(blocked||opt.single){this.reset();return ''}
+  const sense=clamp((opt.sweepSense??65)/100);
+  const grace=260+sense*220;
+  if(t-this.last>grace)this.reset();
+  if(!l||!r){
+   if(this.ready&&t-this.last<=grace)return 'crossed';
+   return ''
+  }
+  const gap=t-this.last;this.last=t;
+  const {low}=response(opt);
+  const open=h=>h.pinch>low+.025&&(h.v?h.v.filter(v=>v>.42).length>=3:h.pose===1);
+  const a=open(l),b=open(r);
+  if(!a||!b){
+   // Occlusions can corrupt the finger estimate. Never accept a closed
+   // hand as evidence of spread and never recycle it into a grab.
+   if(this.ready&&t-this.ready.good<180)return 'crossed';
+   this.reset();return ''
+  }
+  const s=Math.max(.045,(l.palm+r.palm)*.5);
+  const [lo,hi]=l.pos.x<r.pos.x?[l,r]:[r,l];
+  const x=lo.pos.x*aspect,y=hi.pos.x*aspect,sep=(y-x)/s;
+  const dy=Math.abs(l.pos.y-r.pos.y)/s;
+  const diag=h=>h.points?(h.points[9].x-h.points[0].x)*aspect/h.palm:0;
+  const wrists=lo.points&&hi.points?Math.abs(lo.points[0].x-hi.points[0].x)*aspect/s:Infinity;
+  // A visible X has two fanning fingers and close wrists. If the wrists
+  // disappear, reversed palm normals or calibrated hand order also work.
+  const fan=diag(lo)<-.27&&diag(hi)>.27&&wrists<1.24&&sep<2.8;
+  const backOrder=lo.facing>.19&&hi.facing<-.19;
+  const frontOrder=lo.facing<-.19&&hi.facing>.19;
+  const signed=(l.pos.x-r.pos.x)*aspect/s;
+  const n=this.neutral;
+  const known=n&&t-n.t<2400&&n.a&&n.b&&n.a!==n.b&&lo.side===n.b&&hi.side===n.a;
+  const tracked=n&&t-n.t<2300&&n.l===l.id&&n.r===r.id&&signed>.48-.2*sense;
+  const reversed=(known||tracked)&&!frontOrder;
+  const compact=backOrder&&(sep<2.2||wrists<1.56);
+  const cross=(fan||reversed||compact)&&sep>.44-.22*sense&&sep<3.5&&dy<2.0;
+  if(!cross&&sep>1.85&&signed<0&&dy<1.9&&!backOrder){
+   this.neutral={t,a:lo.side,b:hi.side,l:l.id,r:r.id};
+   this.expired=false
+  }
+  if(this.ready){
+   const ref=this.ready;ref.good=t;
+   if(cross)ref.lastX=t;
+   if(t-(ref.lastX??ref.at)>2350+900*sense){
+    this.ready=this.candidate=null;this.progress=0;this.expired=true;return ''
+   }
+   const width=ref.s*(1.98-.58*sense);
+   const gain=(y-x-ref.min)/ref.s;
+   this.progress=clamp(Math.min((ref.mid-x)/width,(y-ref.mid)/width));
+   ref.min=Math.min(ref.min,y-x);
+   const wide=x<ref.mid-width*.76&&y>ref.mid+width*.76&&y-x>width*1.68;
+   // Require a real opening on *both* sides. Reversing the detection order
+   // or holding crossed arms wide must not finish the gesture.
+   if(!cross&&t-ref.at>90&&wide&&gain>.96-.35*sense&&dy<1.9){
+    if(++this.release>=2){this.reset();return 'sweep'}
+   }else this.release=0;
+   return 'crossed'
+  }
+  if(cross&&!this.expired){
+   if(!this.candidate||gap>190)this.candidate={at:t,n:0};
+   const c=this.candidate;c.n++;
+   if(c.n>=2&&t-c.at>=81-58*sense){
+    this.ready={at:t,good:t,mid:(x+y)*.5,min:y-x,s};this.release=0;this.progress=0;
+    return 'crossed'
+   }
+   return 'forming'
+  }
+  this.candidate=null;return ''
+ }
+}
+class Conductor{
+ constructor(){this.cross=new Sweep();this.reset()}
+ reset(){this.cross.reset();this.prev=null;this.base=null;this.progress=0;this.last=-1;this.cool=0}
+ step(l,r,t,aspect,opt,blocked,canPush){
+  const {high}=response(opt);
+  const opened=h=>h&&h.pinch>=high&&(h.v?h.v.filter(v=>v>.52).length>=3:h.pose===1);
+  this.progress=0;
+  const skip=blocked||t<this.cool||!!opt.single;
+  const sweep=this.cross.step(l,r,t,aspect,opt,skip);
+  if(sweep||skip||!l||!r){
+   this.base=this.prev=null;
+   if(sweep==='sweep')this.cool=t+620;
+   return sweep
+  }
+  if(t-this.last>220||this.prev&&(l.id!==this.prev.l||r.id!==this.prev.r))this.base=null;
+  this.last=t;
+  const a=l.palm,b=r.palm,s=(a+b)/2,dx=(r.pos.x-l.pos.x)*aspect,dy=r.pos.y-l.pos.y;
+  const d=Math.hypot(dx,dy),ratio=d/s,open=opened(l)&&opened(r);
+  const frame={d,s,a,b,l:l.id,r:r.id,t,ratio};
+  this.prev=frame;
+  if(!open||!canPush||opt.push===false||ratio<1.45||Math.abs(dy)>1.55*s||
+     Math.min(Math.abs(l.facing),Math.abs(r.facing))<.30){
+   this.base=null;return ''
+  }
+  // Capture a quiet, open baseline. A simultaneous sustained increase of
+  // both palm spans is required. Converging palms cannot launch a field.
+  let ref=this.base;
+  if(!ref||t-ref.t>2350||d/ref.d<.79||d/ref.d>1.95||a<.84*ref.a||b<.84*ref.b){
+   this.base={...frame,hits:0};return ''
+  }
+  const x=a/ref.a,y=b/ref.b,span=Math.min(x,y);
+  if(t-ref.t<185){
+   if(Math.max(x,y)>1.14)this.base={...frame,hits:0};
+   return ''
+  }
+  if(Math.max(x/y,y/x)>1.33){this.base=null;return ''}
+  const goal=1.34+.20*clamp((opt.pushRange??50)/100);
+  this.progress=clamp((span-1.10)/(goal-1.10));
+  if(span>goal-.045)ref.hits++;else ref.hits=0;
+  if(this.progress>=1&&ref.hits>=3&&t-ref.t>=395){this.reset();this.cool=t+800;return 'push'}
+  return this.progress>.09?'charge':''
+ }
+}
+const api={Sweep,Conductor,TurnOver,response,clamp,mix,len,avg,diff,aims,features,decode,classify,Hands,Vote,InkFilter,bounds,analyze,straighten,resample,smooth,Pen};
 if(typeof module!=='undefined')module.exports=api;else root.Ink=api;
 })(globalThis);

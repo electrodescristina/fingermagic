@@ -1,0 +1,10 @@
+PASS automatic start, input-specific hint, no false progress on idle or stationary pinch, no premature launch
+PASS left-hand translation and right-hand rotation advance on distinct transform changes
+PASS two pinches scale, one pinch plus an open palm moves the layers
+PASS gold X, temporary tracking loss, open both directions, round trip retains layout
+PASS final practice push and automatic restoration of every spell
+PASS skip, exit, persisted opt-out, manual replay, single-hand guidance
+PASS lesson and game controls reachable at four viewport sizes
+PASS mouse-only lesson, sliders, Q and button alternatives from drawing, no progress modification
+PASS built-in detector on a synthetic camera stream, no drawing-rite overlap, no-hands tip in isolated practice
+PASS one-hand troubleshooting, two X sweeps finish isolated practice with no launch or displacement

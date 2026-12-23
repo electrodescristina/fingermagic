@@ -2,7 +2,7 @@
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
-source = Path(__file__).resolve().parents[1] / 'Astra-08.html'
+source = Path(__file__).resolve().parents[1] / 'Astra-09.2.html'
 with sync_playwright() as pw:
  for policy in ['no-user-gesture-required','document-user-activation-required']:
   browser = pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-gpu','--disable-features=MediaEngagementBypassAutoplayPolicies,PreloadMediaEngagementData','--autoplay-policy='+policy])

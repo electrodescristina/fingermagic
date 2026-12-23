@@ -112,6 +112,7 @@ function bridge(a,b,dt){
  star(a.x+dx*s,a.y+dy*s,11,'#ffe6b0',.93,true);g.restore()
 }
 function getPos(obj){
+ if(obj.space){const {x,y,r}=Cosmos.project(obj.space);return {x,y,r,e:obj.e}}
  const base=frame();
  const factor=obj.intro?1:obj.finale?1.07:obj.radius;
  const r=base.r*factor;
@@ -237,13 +238,15 @@ function render(){
   const v=$('video'),a=Math.min(W/v.videoWidth,H/v.videoHeight),w=a*v.videoWidth,h=a*v.videoHeight;
   g.save();g.translate((W+w)/2,(H-h)/2);g.scale(-1,1);g.globalAlpha=.72;g.drawImage(v,0,0,w,h);g.restore();
  }
- stardust(t);
+ stardust(t);Orbit.background(t);
+ if(Orbit.flying){Orbit.drawRise(t);return}
 
  for(let i=effects.length-1;i>=0;i--)if(time-effects[i].born>effects[i].life)effects.splice(i,1);
  if(run&&!handPath()&&!demoMode)ghost();
- for(let i=1;i<effects.length;i++)if(effects[i].bond&&effects[i].born<=time&&time-effects[i].born<2.7)bridge(getPos(effects[i-1]),getPos(effects[i]),time-effects[i].born);
- for(const o of effects)summon(o,t);
+ for(let i=1;i<effects.length;i++)if(!effects[i].space&&effects[i].bond&&effects[i].born<=time&&time-effects[i].born<2.7)bridge(getPos(effects[i-1]),getPos(effects[i]),time-effects[i].born);
+ Orbit.renderObjects(t);
  spray();
+ if(Orbit.active||Orbit.firing){Orbit.cursor();return}
  if(!viewMode)wander();
  for(let i=traces.length-1;i>=0;i--){
   const q=traces[i],a=1-(time-q.born)/.42;if(a>0)inkPath(q.p,q.e,a,a);else traces.splice(i,1);

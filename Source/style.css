@@ -130,7 +130,7 @@ input{accent-color:#edc584}input[type=checkbox]{width:20px;height:20px}#content 
 #learn span{display:block;position:absolute;width:18px;height:18px;left:4px;border-radius:50%;background:#b2c7e1;transition:transform .18s}
 #content #learn[aria-checked=true]{border-color:#efdaa7;background:#85643f}
 #learn[aria-checked=true] span{transform:translateX(19px);background:#fff2c8;box-shadow:0 0 9px #ffde86}
-.mentorBtns{margin-top:12px}
+.mentorBtns{margin-top:12px;flex-wrap:wrap}
 #content .mentorBtns button{font-size:13px;padding:6px 12px;color:var(--gold)}
 #content .mentorBtns #againGuide{background:#825d2738;border-color:#daba7880}
 #content #learnDesc{font-size:13px;color:#b7cbe4}
@@ -233,4 +233,159 @@ input{accent-color:#edc584}input[type=checkbox]{width:20px;height:20px}#content 
 #sound[data-audio="waiting"]::after{
  content:'';position:absolute;right:-1px;top:0;width:7px;height:7px;border-radius:50%;
  background:#ffdc95;box-shadow:0 0 9px 2px #ffd079ad
+}
+
+/* Astra IX • the orbital instrument */
+#orbitGate{left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;z-index:3;top:clamp(82px,10.8vh,116px);white-space:nowrap}
+#orbitGate button,#orbitPanel button,#skipRise{font:14px/1.5 var(--book);letter-spacing:1.4px;color:#ffe4af;text-shadow:0 0 13px #a9baff;padding:4px 13px}
+#orbitGate button{background:linear-gradient(95deg,#0d1b3780,#23284bce,#0d1b3780);border:1px solid #efd7a446;border-radius:30px}
+#orbitGate button:hover,#orbitPanel button:hover{color:white;border-color:#ffdd9f}
+#orbitGate svg{height:21px;width:21px;transform:rotate(-9deg)}
+#rise{position:absolute;inset:0;pointer-events:none;z-index:4;display:flex;justify-content:center;text-align:center;align-items:flex-end;color:#fff5de;font-family:var(--book)}
+#riseCopy{width:100%;height:29%;transition:opacity 1s;display:flex;align-items:center;flex-direction:column}
+#riseLine{font-size:clamp(12px,1.8vh,17px);letter-spacing:5px;color:#ffe4ad}
+#riseLine:before,#riseLine:after{content:"✧";margin:0 14px}
+#riseCopy strong{font:normal clamp(37px,7vh,80px)/1.22 KaiTi,STKaiti,var(--book);letter-spacing:.3em;padding-left:.3em;color:#fff5eb;text-shadow:0 0 11px #e1beff,0 0 32px #ac70ff}
+#riseCopy p{margin:4px 8px 12px;color:#e9edff;font-size:clamp(14px,2vh,20px);line-height:1.45;letter-spacing:1.3px}
+#skipRise{position:absolute;bottom:23px;right:3vw;pointer-events:auto}
+#riseWays{pointer-events:auto;display:flex;align-items:center;gap:26px}
+#riseWays button{background:linear-gradient(115deg,#111937e8,#363052e3,#0c1834ee);border:1px solid #fee0ae99;box-shadow:inset 0 0 0 3px #102039,inset 0 0 0 4px #fbd39046;color:#fff2d1;min-width:147px;font-size:16px;letter-spacing:2px;padding:9px 14px;border-radius:4px}
+#riseWays button.aimed,#riseWays button:hover,#riseWays button:focus-visible{background:linear-gradient(110deg,#ffdd96,#fff6da,#efbf76);color:#1a2040;box-shadow:0 0 16px #ffe5a492}
+#orbitPanel{position:absolute;left:3.2vw;top:46%;transform:translateY(-50%);padding:17px 17px 12px;width:clamp(152px,15vw,218px);color:#e2e7fc;background:linear-gradient(130deg,#0a1839d9,#10133896);border:1px solid #ebd8ad53;border-radius:6px;font:14px/1.5 var(--book);backdrop-filter:blur(5px)}
+#orbitPanel small{display:block;color:#ffdfaf;letter-spacing:2.5px;font-size:16px;text-align:center;margin-bottom:12px}
+#orbitPanel label{display:flex;align-items:center;gap:10px;white-space:nowrap;margin:13px 0}
+#orbitPanel input{min-width:0;width:100%;height:4px;margin:3px 0;accent-color:#ffd897}
+#orbitPanel button{width:100%;border-top:1px solid #e1d1a34f;padding:10px 0 0}
+#stage.orbiting #schools,#stage.orbiting #chain,#stage.orbiting #clear,#stage.orbiting #undo,#stage.orbiting #demo,#stage.orbiting #handButtons,#stage.orbiting #signStrip{visibility:hidden;pointer-events:none}
+#stage.orbiting #demo,#stage.orbiting #handButtons,#stage.orbiting #signStrip{display:none}
+#stage.rising .hud,#stage.rising #incantation,#stage.rising #toast,#stage.rising #restore{opacity:0;visibility:hidden;pointer-events:none}
+#stage.rising #arena{cursor:default}
+#stage.orbiting #arena{cursor:grab}#stage.orbiting #arena:active{cursor:grabbing}
+#stage.orbiting #hint{max-width:88vw;margin:auto;color:#f3eeff;letter-spacing:.7px}
+#stage.orbiting #caption{width:max-content;max-width:94vw;left:50%;transform:translateX(-50%);bottom:max(82px,12vh)}
+@media(max-width:960px){
+ #orbitGate{top:78px}#orbitGate button{font-size:13px;padding:4px 12px}
+ #orbitPanel{padding:12px;width:140px}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #orbitGate{top:116px}
+ #stage:has(#tracking:not([hidden])) #orbitGate{left:9px;transform:none;align-items:flex-start;flex-direction:column;gap:5px}
+ #orbitGate button{font-size:12px;letter-spacing:.3px;padding:4px 9px}
+ #stage.orbiting #caption{bottom:176px;width:95vw}
+ #stage.orbiting #hint{font-size:12px}
+ #orbitPanel{left:50%;transform:translateX(-50%);width:min(94vw,470px);top:auto;bottom:67px;display:grid;grid-template-columns:1fr 1fr;gap:12px 15px;padding:13px}
+ #orbitPanel small{display:none}#orbitPanel label{margin:0;font-size:12px}#orbitPanel button{padding:4px 0 0;grid-column:1/-1;font-size:12px}
+ #riseCopy{height:30%}#riseWays{gap:13px}#riseWays button{min-width:120px;font-size:14px;padding:8px}
+ #riseCopy p{font-size:13px;letter-spacing:0}
+}
+@media(max-height:620px) and (orientation:landscape){
+ #orbitGate{top:47px}#orbitGate button{font-size:12px;line-height:1.1;padding:3px 10px}
+ #orbitPanel{top:49%;padding:8px;width:131px}#orbitPanel label{margin:6px 0;font-size:12px}#orbitPanel small{font-size:13px;margin:0}#orbitPanel button{font-size:12px;padding:3px 0}
+ #riseCopy{height:33%}#riseCopy strong{font-size:26px}#riseLine{font-size:11px}#riseCopy p{font-size:12px;margin:1px 0 6px}#riseWays button{min-width:120px;padding:3px 5px;font-size:13px}
+ #stage.orbiting #caption{bottom:51px}#stage.orbiting #castTitle{display:none}
+}
+@media(prefers-reduced-motion:reduce){#riseCopy{transition:none}}
+/* IX.II – a quiet instrument rail, open only when requested. */
+#quickStars{color:#aef4ff!important;border-color:#abedff73!important}
+#orbitBar{display:flex;align-items:center;justify-content:center;gap:2px;left:50%;bottom:max(19px,3vh);transform:translateX(-50%);padding:4px 8px;white-space:nowrap;z-index:3;background:linear-gradient(110deg,#07112a9c,#131f43db,#0c143099);border:1px solid #f8d99c55;border-radius:40px;backdrop-filter:blur(9px)}
+#orbitBar button{border-radius:24px;color:#fce8c5;font:14px/1.6 var(--book);letter-spacing:1.4px;padding:6px 15px}
+#orbitBar button:is(:hover,[aria-pressed=true],[aria-expanded=true]){color:#fffbe9;background:#9cb4fd23}
+#orbitBar #sendStars{background:linear-gradient(120deg,#fff1ce,#e6bc7a);color:#18162b;text-shadow:none}
+#orbitBar button:disabled{opacity:.42;cursor:default}
+#sealStrip{left:3.2vw;top:45%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:2}
+#sealStrip button{width:42px;height:42px;position:relative;border-radius:50%;border:1px solid color-mix(in srgb,var(--hue) 43%,transparent);color:var(--hue);background:radial-gradient(#0b1833dd,#081331a1)}
+#sealStrip button svg{width:23px;height:23px;stroke-width:1.6;filter:drop-shadow(0 0 4px var(--hue))}
+#sealStrip button[aria-pressed=true]{background:radial-gradient(color-mix(in srgb,var(--hue) 30%,#0c1028),#0b1432);box-shadow:0 0 17px color-mix(in srgb,var(--hue) 32%,transparent);border-color:var(--hue)}
+#sealStrip button[aria-pressed=true]:after{position:absolute;content:'';width:7px;height:7px;transform:rotate(45deg);border:1px solid var(--gold);right:-13px;background:#131831}
+#stage #orbitPanel{display:block;left:calc(3.2vw + 66px);top:45%;bottom:auto;transform:translateY(-50%);width:226px;padding:16px 17px 9px;background:linear-gradient(140deg,#0b1532ef,#0f2143cd);z-index:4;border-radius:12px}
+#orbitPanel label{gap:7px;color:#e5eafa;font-size:13px}
+#orbitPanel output{font:12px Georgia,serif;min-width:36px;text-align:right;color:#f9ddb0}
+#orbitPanel input{height:16px;flex:1}
+.adjustFoot{display:flex;align-items:center;gap:8px;margin-top:10px}
+#orbitPanel .adjustFoot button{padding:8px 0;font-size:13px}
+#stage.castingOut .hud{opacity:0;pointer-events:none;visibility:hidden}
+#stage.orbiting #inspect{display:none}
+#stage.orbiting #caption{bottom:max(85px,12vh)}
+#stage.orbiting #hint{font-size:13px;letter-spacing:1px}
+#stage.orbiting #tracking{width:clamp(155px,14vw,251px)}
+#stage.orbiting #castTitle{pointer-events:none}
+@media(max-width:840px){
+ #orbitBar button{padding:6px 9px;font-size:13px;letter-spacing:.3px}
+ #sealStrip button{width:34px;height:34px}#sealStrip button svg{width:18px;height:18px}
+ #sealStrip{gap:7px;left:1.6vw}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #orbitBar{bottom:69px;padding:3px 6px}
+ #orbitBar button{font-size:12px;padding:6px 8px}
+ #stage.orbiting #caption{bottom:112px}
+ #stage.orbiting #hint{letter-spacing:0;font-size:11px}
+ #stage.orbiting #tracking{width:125px}
+ #stage #orbitPanel{top:auto;left:50%;transform:translateX(-50%);bottom:116px;width:min(94vw,392px);padding:13px 14px 6px;display:grid;grid-template-columns:1fr 1fr;gap:7px 14px}
+ #orbitPanel .adjustFoot{grid-column:1/-1;margin-top:2px}
+ #orbitPanel label{min-width:0;font-size:12px;gap:4px}
+ #sealStrip{top:51%;gap:5px}
+ #sealStrip button{width:29px;height:29px}
+ #sealStrip button[aria-pressed=true]:after{width:4px;height:4px;right:-8px}
+}
+@media(max-height:560px) and (orientation:landscape){
+ #stage #orbitPanel{top:48%;padding:7px 11px 0;width:191px}
+ #orbitPanel label{margin:4px 0}
+ #stage.orbiting #caption{bottom:62px}
+ #orbitBar{bottom:14px}
+ #sealStrip{top:50%;gap:4px}
+ #sealStrip button{height:30px;width:30px}
+ #orbitPanel .adjustFoot{margin-top:3px}
+ #stage.orbiting #tracking{width:130px}
+ #stage.orbiting #hint{font-size:11px}
+}
+/* IX.II. An unobtrusive bookmark and live captions, both outside the hit area. */
+#lessonVoice{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;pointer-events:none}
+#mentorBar{top:clamp(97px,14.7vh,150px);left:3.2vw;z-index:4;width:184px;font:14px/1.5 var(--book);color:#ffe9bd}
+.lessonHead,.lessonLinks,#lessonTrack{display:flex;align-items:center;justify-content:space-between}
+#lessonName{font-size:17px;letter-spacing:3px}
+#lessonCount{font:14px Georgia,serif;letter-spacing:2px;color:#c3dff6}
+#lessonTrack{margin:11px 4px 9px;position:relative}
+#lessonTrack::before{content:'';position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,#ffd584c7,#9eeaff4a)}
+#lessonTrack i{transform:rotate(45deg);width:7px;height:7px;background:#0d1937;border:1px solid #d5e5fe9e;transition:.4s}
+#lessonTrack .here{background:#ffdb93;border-color:#fff9d2;box-shadow:0 0 11px 2px #ffde8fd4;width:10px;height:10px}
+#lessonTrack .past{background:#9deeff;box-shadow:0 0 8px #8ef4ff}
+.lessonLinks button{color:#d5e6ff;letter-spacing:1px;padding:5px 0;font-size:13px}
+.lessonLinks button:hover{color:#ffe7b6}
+#stage:is(.learningOrbit,.weaving) #caption,#stage:is(.learningOrbit,.weaving) #whisper{display:none}
+#stage.learningOrbit #sealStrip{top:51%}
+#stage.learningOrbit #orbitPanel{top:43%;left:calc(3.2vw + 65px)}
+#mentorBar{isolation:isolate;text-shadow:0 0 7px #5571ac}
+#mentorBar:before{content:'';position:absolute;z-index:-1;inset:-14px -28px;pointer-events:none;background:radial-gradient(ellipse closest-side,#102752f7 9%,#0e2653ac 77%,#0d2a5600 120%);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+@media(min-width:900px) and (min-height:671px){
+ #mentorBar{left:clamp(55px,6.6vw,160px)}
+}
+@media(min-width:721px),(orientation:landscape){
+ #stage.learningOrbit:has(#orbitPanel:not([hidden])) #mentorBar{left:12px;top:clamp(54px,11.2vh,108px);width:155px}
+ #stage.learningOrbit #orbitPanel{left:max(181px,14.5vw);top:46%}
+}
+#stage.learningOrbit #orbitPanel[hidden]~#caption{visibility:hidden}
+@media(max-height:670px) and (min-width:721px){
+ #mentorBar{top:80px;width:160px}
+ #stage.learningOrbit #sealStrip{top:55%}
+}
+@media(max-width:720px) and (orientation:portrait){
+ #mentorBar{top:160px;left:13px;width:142px}
+ #stage:has(#tracking[hidden]) #mentorBar{top:161px;left:50%;transform:translateX(-50%);width:177px}
+ #stage.learningOrbit #sealStrip{top:52%}
+ #stage.learningOrbit #orbitPanel{left:50%;top:auto;bottom:190px}
+ #stage.learningOrbit #orbitGate{gap:3px}
+ #lessonName{font-size:14px}
+ #lessonCount,.lessonLinks button{font-size:12px}
+ #lessonTrack{margin:7px 4px}
+ #stage.learningOrbit #tracking{width:127px}
+ #stage.learningOrbit #mentorBar:has(#passLesson[hidden]) .lessonLinks{justify-content:center}
+}
+@media(max-height:545px) and (orientation:landscape){
+ #mentorBar{top:57px;left:2vw;width:140px}
+ #lessonName{font-size:14px}
+ #lessonCount,.lessonLinks button{font-size:12px}
+ #lessonTrack{margin:6px 4px}
+ #stage.learningOrbit #sealStrip{top:55%;gap:2px}
+ #stage.learningOrbit #orbitPanel{top:42%;left:175px}
+ #stage.learningOrbit #sealStrip button{width:26px;height:26px}
 }

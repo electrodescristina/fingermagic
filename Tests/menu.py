@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import os
-source=Path(__file__).resolve().parents[1]/'Astra-08.html'
+source=Path(__file__).resolve().parents[1]/'Astra-09.2.html'
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.getenv('CHROME'),args=['--disable-gpu'])
  p=browser.new_page()
