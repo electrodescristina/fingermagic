@@ -1,0 +1,71 @@
+name: Publish Astra 09.2
+on:
+  push:
+    branches: ['release/offline-editions']
+    paths: ['.github/workflows/publish-astra-09-2.yml']
+permissions:
+  contents: write
+concurrency: release-astra-09-2
+jobs:
+  publish:
+    if: github.repository == 'electrodescristina/fingermagic'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      SOURCE: '880c0f3c8d7e1f7930da174790e74d536cf49efd'
+    steps:
+      - name: Check out the exact Astra 09.2 commit
+        run: |
+          git init build
+          git -C build fetch --depth=1 https://github.com/electrodescristina/fingermagic.git "$SOURCE"
+          git -C build checkout --detach FETCH_HEAD
+          test "$(git -C build rev-parse HEAD)" = "$SOURCE"
+      - name: Verify dependencies, test gestures and build the offline game
+        working-directory: build
+        run: |
+          python3 Source/fetch_assets.py
+          node Tests/check.cjs
+          node Tests/duo.cjs
+          python3 Source/build.py
+      - name: Validate and assemble release assets
+        shell: python
+        run: |
+          from pathlib import Path
+          import hashlib, zipfile
+          src = Path('build')
+          manifest = {"README.md": "4c0d6588eff88d06e5e90cb56fe4120ec63283dcfcebd7bfdb97a3bc172d4343", "Source/README.md": "576de96a48003bb40392a986af97bd474e9490cc5faf08e070b98441503b88e4", "Source/assets/LICENSE.txt": "8707eef0533987efc5b155d64761eeb6e20793f50b9bd1a68dad1cf4719d0ed8", "Source/assets/OFL.txt": "37784825d863bab31cdff1f4bfabae5b8d8e9913b91db2064a6b803b2edc92db", "Source/assets/hand_landmarker.task": "fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1", "Source/assets/ink.woff": "5144aede952aa1662301148ff47fa86ee135336219c38133e461917b62285d51", "Source/assets/plates/000.webp": "731cb866a329c3b4458ed9cdfd5661b6b7851c825d1a0b6123261ee52a3e6338", "Source/assets/plates/001.webp": "c1e67170d6a2e18e65a83715f61d3993e20cbd9934f30dde980415952c09e05c", "Source/assets/plates/002.webp": "5421f5e5e683a5029f08936d337d031feb87739212277356a4ea7c5e27ba3c51", "Source/assets/plates/003.webp": "976d8b55da1b69c1821e64c16eed0dbc2043bc51644524d7feeb57bc67329ca8", "Source/assets/plates/011.webp": "bc0ba3c7e6a22ed9bd1871c2d8898d49d1b94c84e7218aa728672db6088473e1", "Source/assets/plates/021.webp": "cc1aff07159b7b391062dc63f6745e4d3d5fe45139240dbeea02b0c2035a62af", "Source/assets/plates/100.webp": "68db8f66dc5769cfdf36b2dbfd65083cbcf9e7e3ddd015a479d35193f44c621b", "Source/assets/plates/101.webp": "be6e8e7dfa0cc9bc85cb2415c39697623d1f990a4386d417cf0d3f9f41d3319f", "Source/assets/plates/102.webp": "c34629c634dbb03b0ac5f93478309d0e2b932c5653068d9a62d9de3b2dadbb38", "Source/assets/plates/103.webp": "4685c5816cfbf6e727137ad7f72cfb386890a641c39699b6dc3bd69840f27f70", "Source/assets/plates/111.webp": "4b79330080de0380767e283b1f44f0e2bd2e647c12f491c5e51554b2bdbc6868", "Source/assets/plates/121.webp": "652edd8abd46be221b6cca2001a5dec93e52181c3072ec334cbfbc0b2f97a254", "Source/assets/plates/200.webp": "794d2cc95eb130734fd0cefbf1dc0c430bb2e9fdb8af10486e0f58c6964f2eaa", "Source/assets/plates/201.webp": "37f36376a8702775bc717a094e839b606b8c7957f8a1d20c5af488bc2dd6ab83", "Source/assets/plates/202.webp": "1f55331996494b3bbe12151c7f1ab53516f5b2bff37571cc05cab2a9f5acb2a9", "Source/assets/plates/203.webp": "bbc425ced5b4f5e30f9c89d73fdd3ed4e6645c87ac131f448aba0b27d9a17b71", "Source/assets/plates/211.webp": "57ed736591200a736e37269fd1f645141d27c41b298b09e42320626a831f0823", "Source/assets/plates/221.webp": "cb2ac58771e1244d1bacfb903a8cddc5e40ad5b04dbfe401d7197c5af3dcfad1", "Source/assets/plates/300.webp": "64ff0a80f445c88587f9296a1c3fb29ff4f442f040bc8455a1bdce859a723dc8", "Source/assets/plates/301.webp": "b07425798acea744c9aedccf29170656a2b5f9eeaa16ddfe7ac6a77a2b7b93ec", "Source/assets/plates/302.webp": "6e490b5aca25743fe56904fccc1d6bf8b23c4a4cbead154282d740965a1ebc53", "Source/assets/plates/303.webp": "a64210092391c92b6fe13dbbb6fd02c84fbb756381702c7e590d9ced613f98f2", "Source/assets/sky.png": "7bd8996b3ed1e5ef6a1fe8c0e3c9c131cc45b8890fe58122f74afd7d2b30e18e", "Source/assets/vision_bundle.cjs": "52b84244bb64fd460faf89e0fa24711bafd32cfd26e830e574d0fc67bdad7ab7", "Source/assets/vision_wasm_internal.js": "9440cf0cc0cea21800e31581ec32aeedcc5fbf9df4509796bbc7d3f99e52ab9c", "Source/assets/vision_wasm_internal.wasm": "f82a8e6c05e08a44cc9f9e7ec5f845935bcbb1b1500ebe8c2f4812fb4e2917dc", "Source/assets/来源与版本.txt": "f17d75a9bbfbf7b0992baa57374e0aaecafe1b1a809ffe14dc79d32991c0b051", "Source/audio.js": "308ace5160e9a49f10a86ef5c170adf49b139ad881168b3cedffda6ac6b8730e", "Source/bake.py": "8ce5209462a05768cdff6a82bcda7ad41fe4310f5c9d920faf44782e735a2d28", "Source/build.py": "56343b1fd0296b645b9f17a8a60642ad866be4858832eb35af8348a0316c8fae", "Source/camera.js": "9381662d2e7a05c1543862b8e2cf2f52f442e96a7a7ac202c58e1b5e9bee9e46", "Source/explore.js": "4165451ebd4eb7c51494851e0628366e2d4abd3f05c994db48ac6417a1a8edf7", "Source/fetch_assets.py": "7f5e275c94a5b379f373e3bbc836d7f25e993aaf59f5dc12461b93ad1f4d1acd", "Source/index.html": "9052de51335982a6d3921bce654acf559bc6f79d8b5eab97bfa98db308e8c68a", "Source/input.js": "f79289a6dac53ddb01d24a5cb8ac5029c58c5723a4a020a62946d51f53d8cfd0", "Source/main.js": "09dfcdafad0e3669e7ab7f987a87debe00839c2447e64207e03b816d348511f7", "Source/mentor.js": "5848d6fd36764f02fd5d49d6fbbe83fce53bb067e14d245b34859d0d19ea2865", "Source/orbit.js": "aad874720c4fa9b2340a081dcc51b72626cb8254f3cf8b628b5a1f92c28b65ab", "Source/panel.js": "3668366cfb4a0addfc67afcd83449ccbd25803bd70d61ad2c786d1adde9f6b9f", "Source/projection.js": "763d12106d626c59e1edbcc857784c47ea06f68c60168d8e043d97f696a49371", "Source/resonance.js": "1820f5fe6c4f6e039d5252ce4ca24f85aef31c8f1290d6b0052cb2de8156a94e", "Source/rite.js": "e92120866885421e2562d4fca62906549d8336514655d65b99cd0e32a2de0d75", "Source/rotor.js": "a14fe0e7c5233a33a0b80af2639031ac7474e116b11cd95515ada0ffa81406d7", "Source/scene.js": "370695f27b2a12534c81273b275f5626fbd549211cf611fed8cefcfb8c1af830", "Source/sigil.js": "dbcca0d4c2b86122f3c9276c5d691a2c46df9434ac38adf6553e344dca91f494", "Source/studio.js": "523649023a15006410675ec6698f9ce5cb88c88d119fd6f5b5f995deea89b381", "Source/style.css": "7d6c32a4d3fb9d2a437b0dc918bd433186487277d7126ed205b6345ffed58ff4", "Source/unfold.js": "8a791229d0a8f92caabd9d8907db385567ecaf097439aa4c7e4f2e1ed57208c1", "Source/vision.js": "c04fabd341d7a53c48dfd72673ca0839821638b0735ff42f537e19f83827892c", "Tests/algorithm.log": "0d6be0851f1180f2b76dfff59b2977a7ea19cf7398db1ef4d59dcf4cda15c950", "Tests/browser.log": "a846f67933452a90857b0ed1822e0620d6d889a60cd66ca41a9d454cf4dc897d", "Tests/browser.py": "393c500930a5a5bc44a65340c99f378c35eb5e83cc0bff16085e99e66cf45782", "Tests/check.cjs": "b53d2e2534829622964a14600ae8ea82c99dab0bc5c1a892151574ef93ec7562", "Tests/duo.cjs": "9da61996bba90a0ca563eee46a908876d3493f99312bc6914c7e61ad3905461a", "Tests/duo.log": "c03d81f42671bb1df6e5267ba09584470ad9bc95c37153c5cbae328326c11809", "Tests/field.log": "6af790ca22e2e5b17ee9bf56bf79fadd2a1d3c8f9b1f9914c348e0c63f86c7f9", "Tests/field.py": "a954aa6050097048e7214727d38c0d009bfa07262df2763f8486f655ca6617de", "Tests/mentor.log": "50dbf44b6f9b7ebc1b604eeb48df034e8102a7c60e1f8f0ed905f9a60aab8beb", "Tests/mentor.py": "3fbeefe9ea4761bb7ee13eb7c8d7f49f2dfa64f3f00300bf0257890c2a071865", "Tests/menu.log": "245f5323984607decdb37bea2b7023e1d555be6f2d5c605476e05fb4415303b9", "Tests/menu.py": "726c7686531f48e2b58c0b098d0cbd03cc7bbf4e016535523c4274f47384aabc", "Tests/orbit.log": "33f3a4d8d4fc9f0761afc79672b6a9df92c29575a06d49a51173cd31b58ebe1b", "Tests/orbit.py": "2e60f6f564ad45bded6bb2578cd4d3ece8652e59d0eef561e9335ab254967ee9", "Tests/sound.log": "35384cde5204e0114bded92dea676ce731fba9d3e6aeb842255c897305b9a110", "Tests/sound.py": "38e62c5a0ead5dd00377b24cf5ca2fd646b7e36e777fb3f6342e7bf6a4aa0f63", "Tests/测试说明.txt": "90d044b4838af89291d41c562ae41c7c2a1ca7c3d2a7f66f5e3ba52db514a358", "先读我.txt": "f0bcce3dcf60d27d914f666e25d3f70ca769a4467c67de0ad5892422295b45bb"}
+          page = 'Astra-09.2.html'
+          bundle = 'FingerMagic-Astra-09.2.zip'
+          html = (src/page).read_bytes()
+          assert hashlib.sha256(html).hexdigest() == '666b72c7b4d18a8c27d50076515a67401af0fcfb33a2d6f81e5c30b344c2653f'
+          Path(page).write_bytes(html)
+          manifest[page] = '666b72c7b4d18a8c27d50076515a67401af0fcfb33a2d6f81e5c30b344c2653f'
+          with zipfile.ZipFile(bundle, 'w') as z:
+              for path, checksum in manifest.items():
+                  data = (src/path).read_bytes()
+                  assert hashlib.sha256(data).hexdigest()==checksum, path
+                  z.writestr(zipfile.ZipInfo('Astra-09.2/'+path, (2026,12,23,0,0,0)),data,compress_type=zipfile.ZIP_DEFLATED)
+          with zipfile.ZipFile(bundle) as z:
+              assert len(z.namelist())==74 and z.testzip() is None
+              assert z.read('Astra-09.2/'+page)==html
+          notes = '**[下载单文件游戏](https://github.com/electrodescristina/fingermagic/releases/download/astra-09.2/Astra-09.2.html)**\u3000·\u3000[下载完整离线包](https://github.com/electrodescristina/fingermagic/releases/download/astra-09.2/FingerMagic-Astra-09.2.zip)\n\n用新版 Edge 或 Chrome 打开下载好的 HTML。第一次玩，点「开启摄像头」，跟着星光画出第一道法阵。想直接操纵法阵，先点顶部「直入星域」，再开启摄像头。\n\n### 画完之后，星阵还在\n\n- 通过「初星」试炼，看你的法阵展开四层光纹。最多六道阵可以同时悬在星空里，切回绘制时保留位置、远近、旋转和层距。\n- 用左手食指对准星阵，捏住移动。松开左手，单独捏住右手，移动手掌就能把星盘翻到背面。左手牵住时，右手也捏住可缩放，张开右掌上下移动可调层距。\n- 两掌分开，朝向镜头稍停，再一起向前推，送群星飞入夜空。想找回它们，点「召回星阵」或按 Z。\n\n### 交腕换境\n\n进入星域后，张开双掌，掌心朝向镜头，在胸前交叉手腕。等金色 X 亮起，再向两侧挥开，就能切换绘制和操纵。双手无需相碰。也可以按 Q 或点顶部按钮。\n\n首次操纵会开启七步引导。点右上角问号可「重温御阵引导」或「只练换境」。识别不稳时，先检查镜像小窗里能否看清两只手和手腕，再从齿轮调节交叉挥开灵敏度。\n\n游戏可离线运行，摄像头画面在本机处理。没有摄像头也能用键鼠或触屏操作。完整离线包包含可直接打开的游戏、源码、模型、图像、许可文件和测试。GitHub 自动生成的 Source code 压缩包供开发使用，首次构建需联网获取模型与运行库。\n'
+          sums = ''.join(hashlib.sha256(Path(f).read_bytes()).hexdigest()+'  '+f+'\n' for f in [page,bundle])
+          Path('release-notes.md').write_text(notes+'\n<details><summary>SHA-256</summary>\n\n~~~text\n'+sums+'~~~\n</details>\n',encoding='utf-8')
+          print(sums)
+      - name: Publish the new release and mark it latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: electrodescristina/fingermagic
+        run: |
+          gh release create astra-09.2 Astra-09.2.html FingerMagic-Astra-09.2.zip \
+            --target "$SOURCE" --title '星咏之庭 · 星引之契 · Astra 09.2' --notes-file release-notes.md --latest
+          test "$(gh api repos/electrodescristina/fingermagic/git/ref/tags/astra-09.2 --jq .object.sha)" = "$SOURCE"
+      - name: Verify both public downloads without credentials
+        run: |
+          mkdir check
+          for f in Astra-09.2.html FingerMagic-Astra-09.2.zip; do
+            curl -fLsS --retry 5 --retry-all-errors --retry-delay 3 --max-time 100 \
+              "https://github.com/electrodescristina/fingermagic/releases/download/astra-09.2/$f" -o "check/$f"
+            cmp "$f" "check/$f"
+            sha256sum "check/$f"
+          done
